@@ -1,0 +1,43 @@
+# Original prompt material -- not part of the package, kept locally only.
+/original_prompt/
+
+# Internal notes on hosting the docs -- not part of the published site itself.
+/hosting_docs.md
+
+# MkDocs build output (static site) -- rebuilt from docs/ + mkdocs.yml.
+/site/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+
+# Test / tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Example run outputs: everything the pipeline generates is reproducible by
+# re-running examples/SanJose/san_jose_example.py, and includes multi-hundred
+# MB rasters (fused_bands.tif, downloaded_basemap.tif) and a 70+ MB HTML map
+# that don't belong in version control. Keep only the small, hand-picked
+# figures copied into docs/assets/ for the documentation.
+examples/SanJose/output/
+examples/data/**/output/
+
+check_large_files.py

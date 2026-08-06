@@ -1,0 +1,73 @@
+# Example configuration for roof_material.
+# Paths in [BRACKETS] are placeholders that must be replaced by the user.
+# sentinel_path / orthophoto_path may be left null: the pipeline then downloads
+# the minimal spatial extent needed for the AOI (see acquisition/ modules).
+
+sentinel_path: "[SENTINEL_PRODUCT_PATH]"
+orthophoto_path: "[ORTHOPHOTO_PATH]"
+buildings_path: "[BUILDING_FOOTPRINTS_PATH]"
+aoi_path: null
+
+reference_buildings_path: null
+manual_cluster_mapping_path: null
+
+output_directory: "[OUTPUT_DIRECTORY]"
+
+building_id_field: "[ID_FIELD]"
+reference_label_field: "roof_material"
+
+input_crs: "EPSG:4326"
+processing_crs: "EPSG:32616"
+output_crs: "EPSG:4326"
+
+sentinel_target_resolution_m: 10.0
+orthophoto_target_resolution_m: 4.0
+
+sentinel_bands: [B02, B03, B04, B05, B06, B07, B08, B8A, B09, B11, B12]
+excluded_sentinel_bands: [B01, B10]
+
+fusion:
+  method: "gram_schmidt"
+  high_resolution_source: "orthophoto"
+  pan_band: "red"
+  allow_pan_band_values: [red, green, blue, luminance]
+  output_resolution_m: 4.0
+  histogram_matching: true
+
+classification:
+  method: "kmeans"
+  diagnostic_cluster_counts: [3, 4, 5]
+  final_cluster_count: 4  # null = auto-select the count with the best silhouette score
+  maximum_iterations: 15
+  n_init: 20
+  random_seed: 31415
+  standardize_bands: true
+  maximum_training_pixels: 1000000
+  use_minibatch_above_limit: true
+
+building_mask:
+  interior_buffer_m: 0.0
+  all_touched: false
+
+zonal_assignment:
+  statistic: "majority"
+  minimum_valid_pixels: 3
+  minimum_majority_fraction: 0.50
+
+roof_material_classes: [metallic, bright_concrete, dark_shadow, asphalt]
+
+nodata:
+  detect_from_metadata: true
+  temporary_fusion_fill_value: 0
+  exclude_fill_value_from_classification: true
+
+overwrite: false
+processing_tile_size: 2048
+
+# Automatic acquisition of imagery when sentinel_path / orthophoto_path are null.
+sentinel_search:
+  start_date: "2023-01-01"
+  end_date: "2023-12-31"
+  max_cloud_cover: 20
+orthophoto_source: "google_satellite"  # google_satellite | esri | bing | local
+orthophoto_zoom_level: null  # 0-25 user resolution level; null/too high = highest available
