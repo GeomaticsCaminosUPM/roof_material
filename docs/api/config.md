@@ -1,3 +1,7 @@
 # config
 
-::: roof_material.config
+```{eval-rst}
+.. automodule:: roof_material.config
+   :members:
+   :show-inheritance:
+```

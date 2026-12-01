@@ -16,7 +16,7 @@ from roof_material.unsupervised_classification.cluster_mapping import (
 
 
 def test_hungarian_recovers_true_mapping():
-    # cluster 0 -> asphalt, 1 -> metallic, 2 -> bright_concrete, 3 -> dark_shadow
+    # cluster 0 -> asphalt, 1 -> metalic, 2 -> light_concrete, 3 -> dark_shadow
     contingency = pd.DataFrame(
         {
             0: [50, 1, 0, 2],
@@ -24,16 +24,16 @@ def test_hungarian_recovers_true_mapping():
             2: [1, 0, 55, 0],
             3: [0, 0, 1, 45],
         },
-        index=["asphalt", "metallic", "bright_concrete", "dark_shadow"],
+        index=["asphalt", "metalic", "light_concrete", "dark_shadow"],
     )
     mapping, ambiguous = resolve_mapping_from_contingency(contingency)
-    assert mapping == {0: "asphalt", 1: "metallic", 2: "bright_concrete", 3: "dark_shadow"}
+    assert mapping == {0: "asphalt", 1: "metalic", 2: "light_concrete", 3: "dark_shadow"}
     assert ambiguous is False
 
 
 def test_manual_yaml_rejects_incomplete_mapping(tmp_path):
     path = tmp_path / "mapping.yaml"
-    path.write_text(yaml.safe_dump({"cluster_mapping": {0: "metallic", 1: "asphalt"}}))
+    path.write_text(yaml.safe_dump({"cluster_mapping": {0: "metalic", 1: "asphalt"}}))
     with pytest.raises(ValueError):
         load_manual_mapping(path, 4)
 
@@ -41,7 +41,7 @@ def test_manual_yaml_rejects_incomplete_mapping(tmp_path):
 def test_manual_yaml_rejects_duplicate_classes(tmp_path):
     path = tmp_path / "mapping.yaml"
     path.write_text(yaml.safe_dump({"cluster_mapping": {
-        0: "metallic", 1: "metallic", 2: "asphalt", 3: "dark_shadow",
+        0: "metalic", 1: "metalic", 2: "asphalt", 3: "dark_shadow",
     }}))
     with pytest.raises(ValueError):
         load_manual_mapping(path, 4)
@@ -49,7 +49,7 @@ def test_manual_yaml_rejects_duplicate_classes(tmp_path):
 
 def test_manual_yaml_accepts_valid_mapping(tmp_path):
     path = tmp_path / "mapping.yaml"
-    valid = {0: "metallic", 1: "bright_concrete", 2: "dark_shadow", 3: "asphalt"}
+    valid = {0: "metalic", 1: "light_concrete", 2: "dark_shadow", 3: "asphalt"}
     path.write_text(yaml.safe_dump({"cluster_mapping": valid}))
     mapping = load_manual_mapping(path, 4)
     assert mapping == valid

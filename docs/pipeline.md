@@ -21,16 +21,18 @@ return a scene that only covers a *corner* of the requested AOI (its own
 footprint might barely overlap the bbox), silently leaving the rest of the
 AOI as NoData with no error raised.
 
-!!! danger "Real bug found and fixed during development"
-    `_search_candidate_items` now groups results by `s2:mgrs_tile` and keeps
-    the least-cloudy scene **per tile**, so every tile touching the AOI
-    gets a candidate. `_mosaic_band` then reads each band from every
-    candidate scene, reprojected onto one fixed grid via
-    `rasterio.vrt.WarpedVRT`, filling gaps in cloud-cover order until the
-    AOI is fully covered or candidates run out. Before this fix, the San
-    José example's Sentinel-2 coverage was **2%** of the AOI; after, **100%**
-    (99.999% after cloud/NoData masking). See `test_downloader.py`.
+```{admonition} Real bug found and fixed during development
+:class: danger
 
+`_search_candidate_items` now groups results by `s2:mgrs_tile` and keeps
+the least-cloudy scene **per tile**, so every tile touching the AOI
+gets a candidate. `_mosaic_band` then reads each band from every
+candidate scene, reprojected onto one fixed grid via
+`rasterio.vrt.WarpedVRT`, filling gaps in cloud-cover order until the
+AOI is fully covered or candidates run out. Before this fix, the San
+José example's Sentinel-2 coverage was **2%** of the AOI; after, **100%**
+(99.999% after cloud/NoData masking). See `test_downloader.py`.
+```
 Only the AOI-sized window of each COG is ever read (via `/vsicurl/` range
 requests) -- never a whole scene. The reference grid for stacking bands is
 chosen by native resolution (`_highest_resolution_band`), not by whichever
@@ -48,16 +50,18 @@ zoom. Because a city-sized AOI at the highest zoom can require millions of
 tiles, `clamp_zoom_to_tile_budget` steps the zoom down just enough to keep
 the tile count under a budget (default 4000 tiles).
 
-!!! danger "A second real bug, also found and fixed"
-    `mosaic_tiles`'s pixel-size computation used to divide the *whole
-    mosaic's* width by a single `TILE_SIZE`, inflating the declared pixel
-    size by roughly the number of tile columns. This corrupts the raster's
-    georeferencing silently -- no error, just a wrong affine transform --
-    so every downstream crop read the wrong window. The symptom looked like
-    a "detail crop" appearing where the full processed extent should have
-    been. Fixed by computing pixel size from one tile's own width; see the
-    regression test in `test_downloader.py`.
+```{admonition} A second real bug, also found and fixed
+:class: danger
 
+`mosaic_tiles`'s pixel-size computation used to divide the *whole
+mosaic's* width by a single `TILE_SIZE`, inflating the declared pixel
+size by roughly the number of tile columns. This corrupts the raster's
+georeferencing silently -- no error, just a wrong affine transform --
+so every downstream crop read the wrong window. The symptom looked like
+a "detail crop" appearing where the full processed extent should have
+been. Fixed by computing pixel size from one tile's own width; see the
+regression test in `test_downloader.py`.
+```
 ## Sentinel-2 preprocessing
 
 `unsupervised_classification/sentinel/`:
@@ -159,16 +163,18 @@ footprint and computes, per building: `majority_cluster`, `roof_material`,
 `nodata_fraction`, `cluster_distance_mean`, `cluster_distance_margin`,
 `shadow_dominated_flag`, `classification_status`.
 
-!!! danger "A third real bug: an O(n_buildings × raster_size) rescan"
-    The original implementation looped over every building id and rescanned
-    the *entire* raster (`id_raster == building_id`) to find its pixels.
-    On the San José dataset's 93,044 buildings, this took **over 25
-    minutes** for one step. Fixed by grouping all in-footprint pixel
-    positions by building id once (`_group_pixel_positions_by_building`,
-    a single sort), then slicing per building -- this brought the same
-    step down to **2.3 seconds**. See the performance regression test in
-    `test_zonal_majority.py`.
+```{admonition} A third real bug: an O(n_buildings × raster_size) rescan
+:class: danger
 
+The original implementation looped over every building id and rescanned
+the *entire* raster (`id_raster == building_id`) to find its pixels.
+On the San José dataset's 93,044 buildings, this took **over 25
+minutes** for one step. Fixed by grouping all in-footprint pixel
+positions by building id once (`_group_pixel_positions_by_building`,
+a single sort), then slicing per building -- this brought the same
+step down to **2.3 seconds**. See the performance regression test in
+`test_zonal_majority.py`.
+```
 ## Outputs
 
 Every pipeline run under `<output_directory>/` writes (non-exhaustive):

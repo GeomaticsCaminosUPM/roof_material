@@ -30,7 +30,7 @@ def test_majority_and_fraction_computed_correctly(tmp_path):
     centroids = pd.DataFrame(
         [[0.1, 0.1], [0.5, 0.5], [0.9, 0.9], [0.3, 0.9]], columns=["b1", "b2"]
     )
-    mapping = {0: "metallic", 1: "asphalt", 2: "bright_concrete", 3: "dark_shadow"}
+    mapping = {0: "metalic", 1: "asphalt", 2: "light_concrete", 3: "dark_shadow"}
     config = _config(tmp_path, min_pixels=3, min_fraction=0.5)
 
     stats = compute_building_statistics(
@@ -43,7 +43,7 @@ def test_majority_and_fraction_computed_correctly(tmp_path):
     assert stats.loc[1, "majority_pixel_count"] == 5
     assert stats.loc[1, "majority_fraction"] == pytest_approx(5 / 6)
     assert stats.loc[1, "classification_status"] == STATUS_CLASSIFIED
-    assert stats.loc[1, "roof_material"] == "metallic"
+    assert stats.loc[1, "roof_material"] == "metalic"
 
 
 def pytest_approx(value):
@@ -57,7 +57,7 @@ def test_low_dominance_flag_triggers(tmp_path):
     cluster_raster = np.array([[0, 1, 1, 1], [0, 0, 1, 1], [-1, -1, -1, -1], [-1, -1, -1, -1]])
     fused = np.zeros((1, 4, 4), dtype=np.float32)
     centroids = pd.DataFrame([[0.1], [0.9], [0.5], [0.3]], columns=["b1"])
-    mapping = {0: "metallic", 1: "asphalt", 2: "bright_concrete", 3: "dark_shadow"}
+    mapping = {0: "metalic", 1: "asphalt", 2: "light_concrete", 3: "dark_shadow"}
     config = _config(tmp_path, min_pixels=3, min_fraction=0.7)
 
     stats = compute_building_statistics(
@@ -72,7 +72,7 @@ def test_insufficient_data_flag_triggers(tmp_path):
     cluster_raster = np.array([[0, -1, -1], [-1, -1, -1], [-1, -1, -1]])
     fused = np.zeros((1, 3, 3), dtype=np.float32)
     centroids = pd.DataFrame([[0.1], [0.9], [0.5], [0.3]], columns=["b1"])
-    mapping = {0: "metallic", 1: "asphalt", 2: "bright_concrete", 3: "dark_shadow"}
+    mapping = {0: "metalic", 1: "asphalt", 2: "light_concrete", 3: "dark_shadow"}
     config = _config(tmp_path, min_pixels=3, min_fraction=0.5)
 
     stats = compute_building_statistics(
@@ -99,7 +99,7 @@ def test_scales_to_many_buildings_without_full_raster_rescans(tmp_path):
     cluster_raster = rng.integers(0, 4, size=(size, size))
     fused = rng.random((3, size, size)).astype(np.float32)
     centroids = pd.DataFrame(rng.random((4, 3)), columns=["b1", "b2", "b3"])
-    mapping = {0: "metallic", 1: "asphalt", 2: "bright_concrete", 3: "dark_shadow"}
+    mapping = {0: "metalic", 1: "asphalt", 2: "light_concrete", 3: "dark_shadow"}
     config = _config(tmp_path, min_pixels=1, min_fraction=0.5)
     building_ids = list(range(n_buildings))
 

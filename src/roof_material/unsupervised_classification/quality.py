@@ -6,9 +6,8 @@ import base64
 import io
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
+# No global ``matplotlib.use("Agg")``: it would break inline figures in notebooks. These figures are
+# only encoded to PNG and closed, and matplotlib falls back to Agg by itself when there is no display.
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd

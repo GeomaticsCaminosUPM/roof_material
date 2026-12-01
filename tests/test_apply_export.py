@@ -9,7 +9,7 @@ from shapely.geometry import box
 from roof_material.outputs.apply_export import apply_exported_buildings
 
 
-def _exported_geojson(path, roof_material=("metallic", "asphalt")) -> None:
+def _exported_geojson(path, roof_material=("metalic", "asphalt")) -> None:
     gdf = gpd.GeoDataFrame(
         {
             "building_id": [1, 2],
@@ -34,7 +34,7 @@ def test_apply_exported_buildings_overwrites_gpkg(tmp_path):
     assert gpkg_path.exists()
     gdf = gpd.read_file(gpkg_path)
     assert len(gdf) == 2
-    assert set(gdf["roof_material"]) == {"metallic", "asphalt"}
+    assert set(gdf["roof_material"]) == {"metalic", "asphalt"}
     assert "n_floors" in gdf.columns  # original attribute columns preserved
 
 
@@ -46,9 +46,9 @@ def test_apply_exported_buildings_actually_overwrites_existing_file(tmp_path):
     apply_exported_buildings(geojson_path, gpkg_path)
     assert set(gpd.read_file(gpkg_path)["roof_material"]) == {"cluster_0", "cluster_1"}
 
-    _exported_geojson(geojson_path, roof_material=("metallic", "asphalt"))
+    _exported_geojson(geojson_path, roof_material=("metalic", "asphalt"))
     apply_exported_buildings(geojson_path, gpkg_path)
-    assert set(gpd.read_file(gpkg_path)["roof_material"]) == {"metallic", "asphalt"}
+    assert set(gpd.read_file(gpkg_path)["roof_material"]) == {"metalic", "asphalt"}
 
 
 def test_apply_exported_buildings_requires_roof_material_column(tmp_path):

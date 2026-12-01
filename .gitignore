@@ -1,11 +1,9 @@
 # Original prompt material -- not part of the package, kept locally only.
 /original_prompt/
 
-# Internal notes on hosting the docs -- not part of the published site itself.
-/hosting_docs.md
-
-# MkDocs build output (static site) -- rebuilt from docs/ + mkdocs.yml.
+# Sphinx build output -- rebuilt from docs/.
 /site/
+docs/_build/
 
 # Python
 __pycache__/
@@ -41,3 +39,24 @@ examples/SanJose/output/
 examples/data/**/output/
 
 check_large_files.py
+# Notebook runs: generated rasters/models are large; keep only the notebook itself.
+examples/output/
+examples/_verify.ipynb
+examples/_verified.ipynb
+examples/executed.ipynb
+*.joblib
+*.tif
+!tests/**/*.tif
+
+# Local tools, caches and OS files
+.claude/
+.env
+.ipynb_checkpoints/
+*.log
+site/
+
+# Per-example run outputs
+examples/*/output/
+
+# Temporary executed notebook copies
+examples/_*.ipynb

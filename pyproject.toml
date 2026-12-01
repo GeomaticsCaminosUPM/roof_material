@@ -6,6 +6,8 @@ build-backend = "setuptools.build_meta"
 name = "roof-material"
 version = "0.1.0"
 description = "Roof material classification from Sentinel-2 + orthophoto via Gram-Schmidt fusion and K-means"
+license = "EUPL-1.2"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "rasterio>=1.3",
@@ -31,14 +33,28 @@ dependencies = [
     "planetary-computer>=1.0",
     "Pillow>=10.0",
     "tabulate>=0.9",
+    "footprint-downloaders @ git+https://github.com/GeomaticsCaminosUPM/footprint_downloaders",
 ]
 
 [project.optional-dependencies]
-docs = [
-    "mkdocs>=1.6",
-    "mkdocs-material>=9.5",
-    "mkdocstrings[python]>=0.25",
+# Interactive cluster labelling widget + 3D maps (used by the example notebook).
+notebook = [
+    "ipywidgets>=8",
+    "ipykernel>=6",
+    "fancymaps @ git+https://github.com/GeomaticsCaminosUPM/fancymaps",
 ]
+docs = [
+    "ipython>=8.18.0",
+    "myst-parser>=3.0.1",
+    "nbsphinx>=0.9.8",
+    "sphinx>=7.4.7",
+    "furo>=2024.8.6",
+]
+
+[tool.uv.sources]
+# Local editable siblings for development; pip/Colab use the git URLs above.
+footprint-downloaders = { path = "../footprint_downloaders", editable = true }
+fancymaps = { path = "../fancymaps", editable = true }
 
 [project.scripts]
 roof-material = "roof_material.cli:main"
@@ -50,7 +66,17 @@ where = ["src"]
 testpaths = ["tests"]
 
 [dependency-groups]
+docs = [
+    "ipython>=8.18.0",
+    "myst-parser>=3.0.1",
+    "nbsphinx>=0.9.8",
+    "sphinx>=7.4.7",
+    "furo>=2024.8.6",
+]
 dev = [
+    "ipywidgets>=8",
+    "nbconvert>=7",
+    "ipykernel>=6",
     "pytest>=7.4",
     "playwright>=1.40",
 ]

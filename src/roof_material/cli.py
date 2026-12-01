@@ -7,6 +7,7 @@ assign-buildings, run-all, apply-export.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -30,9 +31,11 @@ from .unsupervised_classification.cluster_mapping import (
 from .unsupervised_classification.clustering import (
     extract_training_pixels,
     fit_kmeans,
+    predict_full_extent,
     save_clustering_artifacts,
 )
 from .config import PipelineConfig, load_config
+from .footprints import aoi_geometry_4326, ensure_buildings_path
 from .unsupervised_classification.gram_schmidt import gram_schmidt_spectral_sharpening
 from .logging_utils import configure_logging, get_logger, log_step
 from .unsupervised_classification.masks import combine_with_validity, rasterize_building_mask
@@ -70,14 +73,16 @@ LOGGER = get_logger(__name__)
 
 FUSED_RASTER_NAME = "fused_bands.tif"
 CLUSTER_RASTER_NAME = "kmeans_clusters_4.tif"
+CLUSTER_RASTER_FULL_EXTENT_NAME = "kmeans_clusters_4_full_extent.tif"
 CLASS_RASTER_NAME = "roof_material_classes.tif"
+CLASS_RASTER_FULL_EXTENT_NAME = "roof_material_classes_full_extent.tif"
 BUILDING_MASK_NAME = "building_mask.tif"
 BUILDING_ID_RASTER_NAME = "building_id_raster.tif"
 
 
 def _load_buildings(config: PipelineConfig) -> gpd.GeoDataFrame:
     """Load and reproject the buildings layer to the processing CRS."""
-    buildings = gpd.read_file(config.buildings_path)
+    buildings = gpd.read_file(ensure_buildings_path(config))
     if buildings.crs is None:
         buildings = buildings.set_crs(config.input_crs)
     return buildings.to_crs(config.processing_crs)
@@ -85,8 +90,9 @@ def _load_buildings(config: PipelineConfig) -> gpd.GeoDataFrame:
 
 def _aoi_bounds_processing_crs(config: PipelineConfig, buildings: gpd.GeoDataFrame) -> tuple[float, float, float, float]:
     """Compute the AOI working bounds in the processing CRS."""
-    if config.aoi_path:
-        aoi = gpd.read_file(config.aoi_path).to_crs(config.processing_crs)
+    aoi_4326 = aoi_geometry_4326(config)
+    if aoi_4326 is not None:
+        aoi = gpd.GeoSeries([aoi_4326], crs=4326).to_crs(config.processing_crs)
         return tuple(aoi.total_bounds)
     return tuple(buildings.total_bounds)
 
@@ -249,10 +255,24 @@ def run_cluster(config: PipelineConfig) -> None:
         write_geotiff(output_dir / CLUSTER_RASTER_NAME, result.cluster_raster,
                       grid.transform, grid.crs, nodata=-1)
 
+    if config.export_full_extent_cluster_raster:
+        with log_step(LOGGER, "predict full-extent cluster raster (visualization only)"):
+            full_extent_raster = predict_full_extent(fused, valid, result)
+            write_geotiff(output_dir / CLUSTER_RASTER_FULL_EXTENT_NAME, full_extent_raster,
+                          grid.transform, grid.crs, nodata=-1)
 
-def run_map_clusters(config: PipelineConfig) -> None:
-    """Resolve the cluster<->material correspondence."""
+
+def run_map_clusters(config: PipelineConfig, interactive: bool = False) -> None:
+    """Resolve the cluster<->material correspondence.
+
+    With ``interactive`` and no reference/manual mapping, asks the user in the terminal.
+    """
     output_dir = Path(config.output_directory)
+    if interactive and not (config.manual_cluster_mapping_path or config.reference_buildings_path):
+        from .assign import MAPPING_FILE, assign_clusters
+
+        if assign_clusters(config, interactive=True) is not None:
+            config = config.model_copy(update={"manual_cluster_mapping_path": str(output_dir / MAPPING_FILE)})
     cluster_raster, cluster_transform, cluster_crs, _ = read_stack(output_dir / CLUSTER_RASTER_NAME)
     cluster_raster = cluster_raster[0].astype(int)
     id_raster, _, _, _ = read_stack(output_dir / BUILDING_ID_RASTER_NAME)
@@ -270,6 +290,15 @@ def run_map_clusters(config: PipelineConfig) -> None:
         class_raster = remap_clusters_to_classes(cluster_raster, mapping_result.mapping)
         write_geotiff(output_dir / CLASS_RASTER_NAME, class_raster,
                       cluster_transform, cluster_crs, nodata=-1)
+
+        full_extent_path = output_dir / CLUSTER_RASTER_FULL_EXTENT_NAME
+        if config.export_full_extent_cluster_raster and full_extent_path.exists():
+            full_extent_cluster_raster, full_extent_transform, full_extent_crs, _ = read_stack(full_extent_path)
+            full_extent_class_raster = remap_clusters_to_classes(
+                full_extent_cluster_raster[0].astype(int), mapping_result.mapping
+            )
+            write_geotiff(output_dir / CLASS_RASTER_FULL_EXTENT_NAME, full_extent_class_raster,
+                          full_extent_transform, full_extent_crs, nodata=-1)
     LOGGER.info("cluster mapping status: %s", mapping_result.source)
 
 
@@ -301,6 +330,13 @@ def run_assign_buildings(config: PipelineConfig) -> gpd.GeoDataFrame:
         statistics = compute_building_statistics(
             id_raster, cluster_raster, fused, centroids, mapping, building_ids, config,
         )
+
+    with log_step(LOGGER, "compute roof colour and spectral means"):
+        from .unsupervised_classification.spectra import compute_roof_spectra
+
+        ortho = read_stack(output_dir / "orthophoto_preprocessed_4m.tif")[0]
+        spectra = compute_roof_spectra(id_raster, ortho[:3], fused, building_ids)
+        statistics = statistics.merge(spectra, on="building_id", how="left")
 
     with log_step(LOGGER, "write final vector layer"):
         buildings_with_ids = buildings.copy()
@@ -342,11 +378,31 @@ def _run_quality_report(config: PipelineConfig) -> None:
 
     diagnostics_row = [("Pixels per cluster", plot_cluster_histogram(cluster_band))]
 
+    # Same numbers behind the two diagnostics plots above, as plain JSON --
+    # for re-plotting with a different style later without re-running the
+    # pipeline (the PNGs/JPGs only ever have this project's own look).
+    valid_values = cluster_band[cluster_band >= 0].astype(np.int64)
+    pixel_counts = np.bincount(valid_values) if valid_values.size else np.array([], dtype=np.int64)
+    (output_dir / "pixels_per_cluster.json").write_text(
+        json.dumps({int(cluster_id): int(count) for cluster_id, count in enumerate(pixel_counts)}, indent=2)
+    )
+
     centroids_path = output_dir / "cluster_centroids.csv"
     if centroids_path.exists():
         centroids = pd.read_csv(centroids_path, index_col=0)
         diagnostics_row.append(("Cluster spectral centroids", plot_spectral_centroids(centroids)))
         tables["Cluster centroids"] = centroids
+        (output_dir / "cluster_spectral_centroids.json").write_text(
+            json.dumps(
+                {
+                    "bands": centroids.columns.tolist(),
+                    "clusters": {
+                        str(cluster_id): row.tolist() for cluster_id, row in centroids.iterrows()
+                    },
+                },
+                indent=2,
+            )
+        )
 
     quality_path = output_dir / "fusion_quality_report.csv"
     if quality_path.exists():
@@ -406,13 +462,13 @@ def _run_metadata(config: PipelineConfig, started_at) -> None:
     write_processing_metadata(metadata, output_dir / "processing_metadata.json")
 
 
-def run_run_all(config: PipelineConfig) -> None:
+def run_run_all(config: PipelineConfig, interactive: bool = False) -> None:
     """Run the full pipeline end to end and generate every final artifact."""
     started_at = utcnow()
     run_preprocess(config)
     run_fuse(config)
     run_cluster(config)
-    run_map_clusters(config)
+    run_map_clusters(config, interactive)
     vector = run_assign_buildings(config)
     with log_step(LOGGER, "quality report"):
         _run_quality_report(config)
@@ -462,7 +518,7 @@ def _cmd_cluster(args: argparse.Namespace) -> int:
 def _cmd_map_clusters(args: argparse.Namespace) -> int:
     config = _load_config_with_overwrite(args)
     configure_logging(config.output_directory)
-    run_map_clusters(config)
+    run_map_clusters(config, getattr(args, "interactive", False))
     return 0
 
 
@@ -482,7 +538,7 @@ def _cmd_run_all(args: argparse.Namespace) -> int:
         LOGGER.error("validation failed, aborting run-all: %s", report.errors)
         return 1
     try:
-        run_run_all(config)
+        run_run_all(config, getattr(args, "interactive", False))
     except Exception:  # noqa: BLE001
         LOGGER.exception("run-all failed")
         return 1
@@ -514,6 +570,9 @@ def build_parser() -> argparse.ArgumentParser:
         sub = subparsers.add_parser(name)
         sub.add_argument("--config", required=True, help="Path to the YAML configuration file")
         sub.add_argument("--overwrite", action="store_true", help="Force overwrite of existing outputs")
+        if name in ("map-clusters", "run-all"):
+            sub.add_argument("--interactive", action="store_true",
+                             help="Ask in the terminal which material each cluster is")
         sub.set_defaults(func=handler)
 
     apply_export = subparsers.add_parser(

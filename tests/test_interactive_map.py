@@ -111,7 +111,7 @@ def test_class_names_never_prefill_the_inputs(tmp_path):
     output_path = tmp_path / "map.html"
     build_cluster_assignment_map(
         _buildings_gdf(), "majority_cluster", output_path,
-        class_names=("metallic", "bright_concrete", "dark_shadow", "asphalt"),
+        class_names=("metalic", "light_concrete", "dark_shadow", "asphalt"),
     )
     html = output_path.read_text(encoding="utf-8")
     assert "input.value = classNames" not in html

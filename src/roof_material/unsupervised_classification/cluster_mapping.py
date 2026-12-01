@@ -19,7 +19,7 @@ import pandas as pd
 import yaml
 from scipy.optimize import linear_sum_assignment
 
-from ..config import ROOF_MATERIAL_CLASSES
+from ..config import ROOF_MATERIAL_CLASSES, normalize_class
 from ..logging_utils import get_logger
 
 LOGGER = get_logger(__name__)
@@ -94,7 +94,7 @@ def build_contingency_table(
     )
     for _, row in reference.iterrows():
         building_id = row[building_id_field]
-        label = row[reference_label_field]
+        label = normalize_class(row[reference_label_field])
         cluster = majority_by_building.get(int(building_id))
         if cluster is None or label not in ROOF_MATERIAL_CLASSES:
             continue
@@ -154,7 +154,7 @@ def compute_agreement_percent(
     correct = 0
     total = 0
     for _, row in reference.iterrows():
-        label = row[reference_label_field]
+        label = normalize_class(row[reference_label_field])
         if label not in ROOF_MATERIAL_CLASSES:
             continue
         cluster = majority_by_building.get(int(row[building_id_field]))
@@ -229,7 +229,7 @@ def load_manual_mapping(path: str | Path, n_clusters: int) -> dict[int, str]:
     if not isinstance(entries, dict):
         raise ValueError("manual mapping file must contain a 'cluster_mapping' key")
 
-    mapping = {int(k): v for k, v in entries.items()}
+    mapping = {int(k): normalize_class(v) for k, v in entries.items()}
     expected_clusters = set(range(n_clusters))
     if set(mapping.keys()) != expected_clusters:
         raise ValueError(

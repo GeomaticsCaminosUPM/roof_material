@@ -33,12 +33,14 @@ image of the same area, the pipeline:
 The central methodological point, repeated throughout this documentation
 because it shapes almost every design decision:
 
-!!! important "K-means clusters have no inherent physical meaning"
-    Nothing in the unsupervised step knows that "cluster 2" is metallic
-    roofing. Something else -- a reference dataset, a human, or a manually
-    written YAML file -- has to say so. The package refuses to guess; see
-    [Cluster ↔ material correspondence](pipeline.md#cluster-material-correspondence).
+```{admonition} K-means clusters have no inherent physical meaning
+:class: important
 
+Nothing in the unsupervised step knows that "cluster 2" is metallic
+roofing. Something else -- a reference dataset, a human, or a manually
+written YAML file -- has to say so. The package refuses to guess; see
+[Cluster ↔ material correspondence](pipeline.md).
+```
 ## Where to go next
 
 - **[Architecture](architecture.md)** -- package layout, why it's split the
@@ -56,3 +58,22 @@ because it shapes almost every design decision:
   screenshot.
 - **[API reference](api/index.md)** -- generated from the source's Google-style
   docstrings.
+
+```{toctree}
+:maxdepth: 2
+:caption: Contents
+:hidden:
+
+installation
+architecture
+theory
+pipeline
+interactive-map
+quality-report
+limitations
+testing
+examples
+api/index
+citation
+license
+```

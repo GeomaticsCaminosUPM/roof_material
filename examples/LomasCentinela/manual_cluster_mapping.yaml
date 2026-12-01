@@ -1,0 +1,60 @@
+# Manual cluster -> roof_material mapping for Lomas del Centinela, Zapopan
+# (Mexico). No reference roof_material layer exists for this neighborhood
+# (unlike San Jose's example), so this mapping is a human visual/spectral
+# judgment call, not a validated classification -- see the caveats below.
+#
+# Diagnostic evidence (see quality_report.md, kmeans_diagnostics.csv, and
+# a direct per-cluster mean-RGB sample of orthophoto_preprocessed_4m.tif
+# masked to building pixels, computed for this decision):
+#
+#   cluster  mean RGB (0-255)      silhouette-relevant brightness rank
+#   0        (156, 139, 127)       2nd brightest, most common (4,966 px)
+#   1        ( 91,  80,  69)       darkest
+#   2        (186, 173, 162)       brightest
+#   3        (126, 111,  98)       2nd darkest, warm brown
+#
+# All 4 clusters' spectral centroids (cluster_centroids.csv) are nearly
+# parallel across every Sentinel-2 band -- i.e. they separate mostly on
+# brightness/illumination, not a distinctive per-material spectral shape
+# the way a real metalic-vs-concrete-vs-asphalt signature normally would.
+# Silhouette score peaks at only 0.386 (3 clusters) / 0.345 (4 clusters,
+# used here to match final_cluster_count) -- "weak" structure, not "no
+# structure". Given that, this mapping leans on brightness ordering plus
+# what's typologically plausible for this specific housing stock (dense,
+# small self-built houses, ~65 sqm median footprint, see
+# risk_viewer/backend/scripts/exposure/README.md): flat, unpainted or
+# painted concrete slab ("losa de concreto") is the default roof for this
+# construction type, with corrugated sheet metal ("lamina") a common
+# secondary material (fresh galvanized lamina is highly reflective; aged/
+# rusted lamina reads darker and warmer-toned).
+#
+# cluster 2 (brightest, near-neutral) -> metalic: fresh/reflective
+#   galvanized sheet roofing is genuinely one of the brightest common
+#   roof surfaces in aerial imagery (specular reflection), a real,
+#   documented property, not just an assumption of convenience.
+# cluster 0 (2nd brightest, warm tan, most common) -> light_concrete:
+#   matches both the color (bare/lightly painted cement) and the fact
+#   that it's the modal cluster, consistent with concrete slab being
+#   this housing type's dominant default roof.
+# cluster 3 (2nd darkest, warm brown) -> asphalt: consistent with a
+#   weathered dark coating/tar-type surface, warmer and less extreme
+#   than cluster 1.
+# cluster 1 (darkest) -> dark_shadow: the project's own taxonomy already
+#   documents this label as "may represent shadow or illumination
+#   conditions, not necessarily a physical roof material" (see
+#   roof_material/README.md) -- the safest, most honest label for the
+#   extreme-dark end given the weak spectral separation.
+#
+# Bottom line: treat this as a defensible best-effort assignment, not a
+# validated ground truth. Confidence is materially lower than the other
+# 3 pilot cities' roof_material (real survey data there, not model
+# output). See structural_system_estimated's pattern in
+# app/data_loader.py for how this project already flags model-estimated
+# vs recorded attributes; the same distinction applies conceptually here
+# even though roof_material itself doesn't carry a per-field confidence
+# flag today.
+cluster_mapping:
+  0: light_concrete
+  1: dark_shadow
+  2: metalic
+  3: asphalt

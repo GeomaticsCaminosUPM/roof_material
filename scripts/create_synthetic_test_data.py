@@ -35,14 +35,14 @@ ORTHO_RES = 2.5
 
 # Rough per-class synthetic reflectance signature over DEFAULT_SENTINEL_BANDS.
 CLASS_SIGNATURES: dict[str, np.ndarray] = {
-    "metallic": np.array([0.35, 0.38, 0.40, 0.42, 0.45, 0.47, 0.50, 0.52, 0.48, 0.30, 0.25]),
-    "bright_concrete": np.array([0.30, 0.32, 0.33, 0.34, 0.35, 0.36, 0.37, 0.38, 0.36, 0.28, 0.24]),
+    "metalic": np.array([0.35, 0.38, 0.40, 0.42, 0.45, 0.47, 0.50, 0.52, 0.48, 0.30, 0.25]),
+    "light_concrete": np.array([0.30, 0.32, 0.33, 0.34, 0.35, 0.36, 0.37, 0.38, 0.36, 0.28, 0.24]),
     "dark_shadow": np.array([0.04, 0.04, 0.05, 0.05, 0.05, 0.06, 0.06, 0.06, 0.05, 0.04, 0.03]),
     "asphalt": np.array([0.10, 0.10, 0.11, 0.11, 0.12, 0.12, 0.13, 0.13, 0.12, 0.09, 0.08]),
 }
 CLASS_RGB: dict[str, tuple[int, int, int]] = {
-    "metallic": (170, 170, 180),
-    "bright_concrete": (200, 195, 180),
+    "metalic": (170, 170, 180),
+    "light_concrete": (200, 195, 180),
     "dark_shadow": (25, 25, 30),
     "asphalt": (60, 60, 65),
 }

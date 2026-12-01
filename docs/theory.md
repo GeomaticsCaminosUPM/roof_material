@@ -58,14 +58,16 @@ Sentinel-2 in the fused stack is restored to NoData -- values used
 internally to keep the linear algebra well-defined at masked pixels are
 never allowed to leak into the classification.
 
-!!! note "What actually changed resolution, and what didn't"
-    The spatial *detail* in the output comes from the orthophoto (via
-    \(H'\) substituted for \(G_0\)). Sentinel-2 was never spatially
-    interpolated in a way that creates new spatial information -- its
-    bands were resampled onto a finer *grid*, but the residual components
-    \(G_1, \dots, G_n\) that encode spectral relationships came from the
-    original Sentinel-2 pixels, at Sentinel-2's real resolution.
+```{admonition} What actually changed resolution, and what didn't
+:class: note
 
+The spatial *detail* in the output comes from the orthophoto (via
+\(H'\) substituted for \(G_0\)). Sentinel-2 was never spatially
+interpolated in a way that creates new spatial information -- its
+bands were resampled onto a finer *grid*, but the residual components
+\(G_1, \dots, G_n\) that encode spectral relationships came from the
+original Sentinel-2 pixels, at Sentinel-2's real resolution.
+```
 ### Fusion quality metrics
 
 Computed in `quality.py`, before/after fusion, per band \(i\), where
@@ -173,11 +175,14 @@ assigned centroid, and `cluster_distance_margin` the mean gap between each
 pixel's nearest and second-nearest centroid distance -- a rough measure of
 how cleanly separated the building's pixels are from an alternate cluster.
 
-!!! warning "majority_fraction is not a probability"
-    K-means produces hard cluster assignments, not calibrated posterior
-    probabilities. `majority_fraction` measures *spatial dominance* of the
-    majority class within a footprint -- how much of the roof agrees with
-    the winning cluster -- not confidence in a statistical sense. When it
-    falls below `minimum_majority_fraction` (default 0.5), the building
-    keeps its majority class but is flagged `low_dominance`/`mixed_roof`
-    rather than hiding the uncertainty.
+```{admonition} majority_fraction is not a probability
+:class: warning
+
+K-means produces hard cluster assignments, not calibrated posterior
+probabilities. `majority_fraction` measures *spatial dominance* of the
+majority class within a footprint -- how much of the roof agrees with
+the winning cluster -- not confidence in a statistical sense. When it
+falls below `minimum_majority_fraction` (default 0.5), the building
+keeps its majority class but is flagged `low_dominance`/`mixed_roof`
+rather than hiding the uncertainty.
+```

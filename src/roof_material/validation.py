@@ -14,7 +14,8 @@ import rasterio
 from rasterio.warp import transform_bounds
 from shapely.validation import make_valid
 
-from .config import PipelineConfig, ROOF_MATERIAL_CLASSES
+from .footprints import ensure_buildings_path
+from .config import PipelineConfig, ROOF_MATERIAL_CLASSES, normalize_class
 from .logging_utils import get_logger
 from .unsupervised_classification.sentinel.band_reader import discover_bands
 
@@ -149,7 +150,7 @@ def validate_reference_labels(
             f"reference_label_field '{reference_label_field}' not found in reference layer"
         )
         return
-    values = set(reference[reference_label_field].dropna().unique())
+    values = {normalize_class(v) for v in reference[reference_label_field].dropna().unique()}
     invalid = values - set(ROOF_MATERIAL_CLASSES)
     if invalid:
         report.errors.append(
@@ -279,17 +280,18 @@ def validate_pipeline_inputs(config: PipelineConfig) -> ValidationReport:
         A :class:`ValidationReport` summarising errors and warnings.
     """
     report = ValidationReport()
+    buildings_path = str(ensure_buildings_path(config))
     _check_file_exists(config.sentinel_path, "sentinel_path", report)
     _check_file_exists(config.orthophoto_path, "orthophoto_path", report)
-    _check_file_exists(config.buildings_path, "buildings_path", report)
+    _check_file_exists(buildings_path, "buildings_path", report)
     _check_file_exists(config.reference_buildings_path, "reference_buildings_path", report)
     _check_file_exists(config.manual_cluster_mapping_path, "manual_cluster_mapping_path", report)
 
-    if not Path(config.buildings_path).exists():
+    if not Path(buildings_path).exists():
         LOGGER.error("buildings_path does not exist, skipping remaining checks")
         return report
 
-    buildings = validate_buildings(config.buildings_path, config.building_id_field, report)
+    buildings = validate_buildings(buildings_path, config.building_id_field, report)
     validate_reference_labels(
         config.reference_buildings_path, config.reference_label_field, report
     )

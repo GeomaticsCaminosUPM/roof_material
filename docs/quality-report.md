@@ -25,14 +25,16 @@ Markdown + figures remain the source of truth either way).
 See [San José example](examples/san-jose.md) for the real generated
 figures from a full run.
 
-!!! danger "Colourbar bug, fixed"
-    The cluster map's colourbar used to be sized to the full 6-colour
-    palette regardless of how many clusters were actually present,
-    producing unused categories and non-integer tick labels like
-    `4.5`/`5.5` for what are always integer cluster ids. It's now sized to
-    the clusters actually present -- verified in `test_quality_plots.py` by
-    inspecting the rendered colourbar's tick values directly.
+```{admonition} Colourbar bug, fixed
+:class: danger
 
+The cluster map's colourbar used to be sized to the full 6-colour
+palette regardless of how many clusters were actually present,
+producing unused categories and non-integer tick labels like
+`4.5`/`5.5` for what are always integer cluster ids. It's now sized to
+the clusters actually present -- verified in `test_quality_plots.py` by
+inspecting the rendered colourbar's tick values directly.
+```
 ## API
 
 See [`unsupervised_classification.quality`](api/unsupervised_classification.md)

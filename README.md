@@ -8,8 +8,38 @@ layer with a `roof_material` class, in EPSG:4326.
 For a deeper technical explanation of every pipeline stage, the package's
 internal architecture, and a full walkthrough of the San José example with
 real output figures and a map screenshot, see the
-[MkDocs site](docs/index.md) (`.venv/bin/mkdocs serve` to preview locally --
-see [`hosting_docs.md`](hosting_docs.md)).
+[documentation site](https://geomaticscaminosupm.github.io/roof_material/)
+(`uv run sphinx-build -b html docs site` to build it locally).
+
+## Quick start (Python)
+
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/GeomaticsCaminosUPM/roof_material/blob/main/examples/san_francisco_panama.ipynb)
+
+```bash
+pip install git+https://github.com/GeomaticsCaminosUPM/roof_material
+# or: uv add git+https://github.com/GeomaticsCaminosUPM/roof_material
+```
+
+```python
+import roof_material as rm
+
+aoi = (-79.5200, 8.9880, -79.4930, 9.0060)           # EPSG:4326 bbox, polygon file or GeoDataFrame
+cfg = rm.prepare(aoi, output_dir="out")               # footprints + Sentinel-2 + basemap downloaded automatically
+rm.assign_clusters(cfg)                               # evidence figure + dropdowns (Jupyter) / prompts (terminal)
+gdf = rm.finish(cfg)                                  # roof_material per footprint, saved in out/buildings_roof_material.gpkg
+```
+
+- **Footprints** are downloaded with [footprint_downloaders](https://github.com/GeomaticsCaminosUPM/footprint_downloaders)
+  (Overture > OSM > Microsoft, gaps filled) when `buildings` / `buildings_path` is not given.
+  Pass your own file or GeoDataFrame to skip it.
+- **Labelling the clusters.** K-means ids 0-3 mean nothing by themselves. `assign_clusters`
+  shows each cluster's mean colour, area share and a highlighted crop, then asks which of
+  `dark_shadow`, `metalic`, `light_concrete`, `asphalt` it is (brightness-based suggestion
+  prefilled). Alternatives: `rm.assign_clusters(cfg, labels={0: "asphalt", ...})`,
+  a reference layer, or a manual YAML. With none of these the output keeps
+  `classification_status = "mapping_required"`.
+- `rm.run(aoi, cluster_labels={...})` does everything in one call; CLI: `run-all --interactive`.
+- Legacy names `metallic` / `bright_concrete` are still accepted and normalised.
 
 ## Package layout
 
@@ -64,12 +94,12 @@ and `uv.lock` live at the repository root, and `uv sync` manages the `.venv`
 there directly -- no subdirectory, no environment-variable redirection.
 
 ```bash
-uv sync --extra docs
+uv sync --group docs
 ```
 
 This installs the package plus its `dev` dependency group (pytest,
-playwright, used by the test suite) and the optional `docs` extra (mkdocs +
-mkdocstrings, see [`hosting_docs.md`](hosting_docs.md)) into `.venv`.
+playwright, used by the test suite) and the `docs` group (Sphinx + furo,
+built with `uv run sphinx-build -b html docs site`) into `.venv`.
 Everything below that invokes `.venv/bin/python` (or `.venv/bin/...`) works
 against that same environment.
 
@@ -202,6 +232,11 @@ unit tests, but is not itself covered by the offline test suite.
 
 ## Example
 
-See `examples/SanJose/` for an end-to-end run against a clipped subset of a
+See `examples/san_francisco_panama.ipynb` (brief, Colab-ready, ends with a 3D
+[fancymaps](https://github.com/GeomaticsCaminosUPM/fancymaps) map) and `examples/SanJose/` for an end-to-end run against a clipped subset of a
 real building-footprint dataset, including automatic Sentinel-2/basemap
 download.
+
+## License
+
+EUPL-1.2 -- see [`LICENSE`](LICENSE).

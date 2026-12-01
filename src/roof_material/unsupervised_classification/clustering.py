@@ -139,6 +139,63 @@ def select_optimal_cluster_count(diagnostics: pd.DataFrame) -> int:
     return int(best_row["n_clusters"])
 
 
+def _predict_over_mask(
+    fused: np.ndarray,
+    mask: np.ndarray,
+    model: KMeans | MiniBatchKMeans,
+    scaler: StandardScaler | None,
+) -> np.ndarray:
+    """Predict cluster labels for every finite pixel inside ``mask``.
+
+    Args:
+        fused: Fused bands shaped (n_bands, rows, cols).
+        mask: Boolean mask of pixels to predict for (need not be the mask
+            the model was fit on -- see :func:`predict_full_extent`).
+        model: A fitted KMeans/MiniBatchKMeans.
+        scaler: The StandardScaler fit alongside ``model``, or None.
+
+    Returns:
+        Full-grid integer raster of cluster ids (``CLUSTER_NODATA`` outside
+        ``mask`` or where any band is non-finite).
+    """
+    pixels = extract_training_pixels(fused, mask)
+    normalized = scaler.transform(pixels) if scaler is not None else pixels
+    labels = model.predict(normalized)
+
+    cluster_raster = np.full(mask.shape, CLUSTER_NODATA, dtype=np.int32)
+    flat_mask = mask.reshape(-1)
+    finite_positions = np.where(flat_mask)[0]
+    finite_of_finite = np.all(np.isfinite(fused.reshape(fused.shape[0], -1).T[flat_mask]), axis=1)
+    target_positions = finite_positions[finite_of_finite]
+    flat_raster = cluster_raster.reshape(-1)
+    flat_raster[target_positions] = labels
+    return flat_raster.reshape(mask.shape)
+
+
+def predict_full_extent(fused: np.ndarray, valid_mask: np.ndarray, result: "ClusteringResult") -> np.ndarray:
+    """Predict cluster labels over every valid image pixel, not just the
+    building mask the model was fit on.
+
+    Reuses ``result.model``/``result.scaler`` as-is -- nothing about how
+    the model was fit changes, this only widens what gets predicted and
+    written out afterward. Purely for a nicer-looking, hole-free cluster
+    map; every statistic and per-building classification continues to use
+    the masked raster from :func:`fit_kmeans`.
+
+    Args:
+        fused: Fused bands shaped (n_bands, rows, cols).
+        valid_mask: Boolean mask of every pixel with finite data (e.g. the
+            AOI's own nodata mask), typically much larger than the
+            building mask.
+        result: The :class:`ClusteringResult` from :func:`fit_kmeans`.
+
+    Returns:
+        Full-grid integer raster of cluster ids (``CLUSTER_NODATA`` where
+        ``valid_mask`` is False or any band is non-finite).
+    """
+    return _predict_over_mask(fused, valid_mask, result.model, result.scaler)
+
+
 def fit_kmeans(
     fused: np.ndarray,
     mask: np.ndarray,
@@ -211,16 +268,7 @@ def fit_kmeans(
         n_clusters, training.shape[0], normalized.shape[0],
     )
 
-    all_labels = model.predict(normalized)
-    cluster_raster = np.full(mask.shape, CLUSTER_NODATA, dtype=np.int32)
-    cluster_raster[mask] = np.full(mask.sum(), CLUSTER_NODATA, dtype=np.int32)
-    flat_mask = mask.reshape(-1)
-    finite_positions = np.where(flat_mask)[0]
-    finite_of_finite = np.all(np.isfinite(fused.reshape(fused.shape[0], -1).T[flat_mask]), axis=1)
-    target_positions = finite_positions[finite_of_finite]
-    flat_raster = cluster_raster.reshape(-1)
-    flat_raster[target_positions] = all_labels
-    cluster_raster = flat_raster.reshape(mask.shape)
+    cluster_raster = _predict_over_mask(fused, mask, model, scaler)
 
     centroids_scaled = model.cluster_centers_
     centroids_original = (

@@ -13,11 +13,23 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 ROOF_MATERIAL_CLASSES: tuple[str, ...] = (
-    "metallic",
-    "bright_concrete",
     "dark_shadow",
+    "metalic",
+    "light_concrete",
     "asphalt",
 )
+
+# Older spellings/names still accepted on input and normalised to the above.
+CLASS_ALIASES: dict[str, str] = {
+    "metallic": "metalic",
+    "metal": "metalic",
+    "bright_concrete": "light_concrete",
+}
+
+
+def normalize_class(name: Any) -> Any:
+    """Map legacy class names (``metallic``, ``bright_concrete``) to canonical ones."""
+    return CLASS_ALIASES.get(name, name) if isinstance(name, str) else name
 
 # Deliberately avoids red, green, blue, black, brown and reddish-brown tones:
 # those already dominate typical satellite basemap imagery (vegetation,
@@ -134,8 +146,14 @@ class PipelineConfig(BaseModel):
 
     sentinel_path: str | None = None
     orthophoto_path: str | None = None
-    buildings_path: str
+    buildings_path: str | None = None
+    """Footprints file. When ``None`` they are downloaded for the AOI with
+    ``footprint_downloaders`` and saved to ``<output>/downloaded_footprints.gpkg``."""
     aoi_path: str | None = None
+    aoi_bbox: list[float] | None = None
+    """``[minx, miny, maxx, maxy]`` in EPSG:4326, alternative to ``aoi_path``."""
+    footprint_sources: list[str] | None = None
+    """Sources for the automatic footprint download (default: best available)."""
 
     reference_buildings_path: str | None = None
     manual_cluster_mapping_path: str | None = None
@@ -184,6 +202,17 @@ class PipelineConfig(BaseModel):
     higher than the provider's real maximum is clamped down to that maximum
     rather than failing. See ``downloader.resolve_basemap_zoom``."""
 
+    export_full_extent_cluster_raster: bool = False
+    """When True, also predict and write a cluster raster (and, once the
+    cluster->material mapping is resolved, a class raster) over every
+    valid pixel of the fused image -- not just pixels inside the building
+    mask. Purely a visualization convenience (a full-AOI cluster map looks
+    much better than one full of holes between buildings): the K-means
+    model is still *fit* only on masked pixels, and every statistic/
+    per-building classification still uses the masked raster exactly as
+    before -- this only widens what gets *predicted and written to disk*
+    afterward, via the same already-fitted model. Off by default."""
+
     @field_validator("orthophoto_target_resolution_m")
     @classmethod
     def _check_ortho_resolution(cls, value: float) -> float:
@@ -206,6 +235,7 @@ class PipelineConfig(BaseModel):
     @classmethod
     def _check_classes(cls, value: list[str]) -> list[str]:
         """Ensure the semantic classes are exactly the four supported ones."""
+        value = [normalize_class(v) for v in value]
         if sorted(value) != sorted(ROOF_MATERIAL_CLASSES):
             raise ValueError(
                 f"roof_material_classes must be exactly {list(ROOF_MATERIAL_CLASSES)}"
@@ -253,6 +283,7 @@ def _clean_placeholders(raw: dict[str, Any]) -> dict[str, Any]:
         "sentinel_path",
         "orthophoto_path",
         "aoi_path",
+        "buildings_path",
         "reference_buildings_path",
         "manual_cluster_mapping_path",
     )

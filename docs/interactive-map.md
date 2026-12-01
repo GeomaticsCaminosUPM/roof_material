@@ -45,28 +45,34 @@ Two buttons:
 This project was developed against, and tested on, all 93,044 buildings of
 the San José dataset. Three fixes mattered:
 
-!!! danger "prefer_canvas=True"
-    Leaflet's default SVG renderer creates one DOM element per polygon. At
-    tens of thousands of buildings this is what actually made the page
-    hang/appear blank on open. Canvas rendering draws everything onto one
-    bitmap instead and stays responsive.
+```{admonition} prefer_canvas=True
+:class: danger
 
-!!! danger "No duplicate data embed"
-    The export button used to bake a *second* full copy of the building
-    GeoJSON into the page just for its own use. Confirmed via file
-    inspection this roughly doubled file size at 93k buildings (164 MB ->
-    71 MB once fixed). It now reads the data back out of the
-    already-rendered Leaflet layer via `.toGeoJSON()`.
+Leaflet's default SVG renderer creates one DOM element per polygon. At
+tens of thousands of buildings this is what actually made the page
+hang/appear blank on open. Canvas rendering draws everything onto one
+bitmap instead and stays responsive.
+```
+```{admonition} No duplicate data embed
+:class: danger
 
-!!! danger "Coordinate precision rounding, with a collapse-to-empty guard"
-    Geometries default to full float64 precision (~1e-10 degrees), far
-    beyond anything visible on a map; `coordinate_precision` (default 7
-    decimal degrees, ~1.1 cm) trims that. A grid this coarse can, in
-    principle, collapse a small feature to an empty geometry -- verified as
-    a real edge case in `test_interactive_map.py` -- so any feature this
-    would happen to keeps its original geometry instead of vanishing from
-    the map.
+The export button used to bake a *second* full copy of the building
+GeoJSON into the page just for its own use. Confirmed via file
+inspection this roughly doubled file size at 93k buildings (164 MB ->
+71 MB once fixed). It now reads the data back out of the
+already-rendered Leaflet layer via `.toGeoJSON()`.
+```
+```{admonition} Coordinate precision rounding, with a collapse-to-empty guard
+:class: danger
 
+Geometries default to full float64 precision (~1e-10 degrees), far
+beyond anything visible on a map; `coordinate_precision` (default 7
+decimal degrees, ~1.1 cm) trims that. A grid this coarse can, in
+principle, collapse a small feature to an empty geometry -- verified as
+a real edge case in `test_interactive_map.py` -- so any feature this
+would happen to keeps its original geometry instead of vanishing from
+the map.
+```
 ## API
 
 See [`outputs.interactive_map`](api/outputs.md) for the full function
