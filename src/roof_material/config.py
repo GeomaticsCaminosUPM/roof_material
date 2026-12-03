@@ -161,7 +161,7 @@ class PipelineConfig(BaseModel):
     output_directory: str
 
     building_id_field: str = "id"
-    reference_label_field: str = "roof_material"
+    reference_label_field: str = "rs_roof"
 
     input_crs: str = "EPSG:4326"
     processing_crs: str = "EPSG:32616"
@@ -202,7 +202,7 @@ class PipelineConfig(BaseModel):
     higher than the provider's real maximum is clamped down to that maximum
     rather than failing. See ``downloader.resolve_basemap_zoom``."""
 
-    export_full_extent_cluster_raster: bool = False
+    export_full_extent_cluster_raster: bool = True
     """When True, also predict and write a cluster raster (and, once the
     cluster->material mapping is resolved, a class raster) over every
     valid pixel of the fused image -- not just pixels inside the building
@@ -211,7 +211,13 @@ class PipelineConfig(BaseModel):
     model is still *fit* only on masked pixels, and every statistic/
     per-building classification still uses the masked raster exactly as
     before -- this only widens what gets *predicted and written to disk*
-    afterward, via the same already-fitted model. Off by default."""
+    afterward, via the same already-fitted model. On by default (it is one
+    nearest-centroid pass over the fused image); set False to skip."""
+
+    export_index_rasters: bool = True
+    """When True, write the ``rs_clayRatio`` raster (per-pixel B11 / B12) over every
+    valid pixel of the fused image: the quantity whose roof median is the
+    per-building column, as a continuous map of the whole AOI."""
 
     @field_validator("orthophoto_target_resolution_m")
     @classmethod

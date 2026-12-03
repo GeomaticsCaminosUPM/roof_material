@@ -37,12 +37,15 @@ def apply_exported_buildings(exported_geojson_path: str | Path, gpkg_path: str |
         The path written.
 
     Raises:
-        ValueError: If the exported file has no ``roof_material`` column.
+        ValueError: If the exported file has no ``rs_roof`` column.
     """
     exported = gpd.read_file(exported_geojson_path)
-    if "roof_material" not in exported.columns:
+    if "rs_roof" not in exported.columns and "roof_material" in exported.columns:  # export of an older version
+        LOGGER.warning("renaming the old column roof_material to rs_roof")
+        exported = exported.rename(columns={"roof_material": "rs_roof"})
+    if "rs_roof" not in exported.columns:
         raise ValueError(
-            f"{exported_geojson_path} has no 'roof_material' column; "
+            f"{exported_geojson_path} has no 'rs_roof' column; "
             "export it from the interactive map first"
         )
     destination = Path(gpkg_path)

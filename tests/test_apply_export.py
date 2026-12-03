@@ -13,8 +13,8 @@ def _exported_geojson(path, roof_material=("metalic", "asphalt")) -> None:
     gdf = gpd.GeoDataFrame(
         {
             "building_id": [1, 2],
-            "roof_majority_cluster": [0, 1],
-            "roof_material": list(roof_material),
+            "rs_roofMajorityCluster": [0, 1],
+            "rs_roof": list(roof_material),
             "n_floors": [3, 5],  # an arbitrary original attribute column
         },
         geometry=[box(0, 0, 1, 1), box(1, 1, 2, 2)],
@@ -34,7 +34,7 @@ def test_apply_exported_buildings_overwrites_gpkg(tmp_path):
     assert gpkg_path.exists()
     gdf = gpd.read_file(gpkg_path)
     assert len(gdf) == 2
-    assert set(gdf["roof_material"]) == {"metalic", "asphalt"}
+    assert set(gdf["rs_roof"]) == {"metalic", "asphalt"}
     assert "n_floors" in gdf.columns  # original attribute columns preserved
 
 
@@ -44,11 +44,11 @@ def test_apply_exported_buildings_actually_overwrites_existing_file(tmp_path):
 
     _exported_geojson(geojson_path, roof_material=("cluster_0", "cluster_1"))
     apply_exported_buildings(geojson_path, gpkg_path)
-    assert set(gpd.read_file(gpkg_path)["roof_material"]) == {"cluster_0", "cluster_1"}
+    assert set(gpd.read_file(gpkg_path)["rs_roof"]) == {"cluster_0", "cluster_1"}
 
     _exported_geojson(geojson_path, roof_material=("metalic", "asphalt"))
     apply_exported_buildings(geojson_path, gpkg_path)
-    assert set(gpd.read_file(gpkg_path)["roof_material"]) == {"metalic", "asphalt"}
+    assert set(gpd.read_file(gpkg_path)["rs_roof"]) == {"metalic", "asphalt"}
 
 
 def test_apply_exported_buildings_requires_roof_material_column(tmp_path):
@@ -56,5 +56,5 @@ def test_apply_exported_buildings_requires_roof_material_column(tmp_path):
     gdf = gpd.GeoDataFrame({"building_id": [1]}, geometry=[box(0, 0, 1, 1)], crs="EPSG:4326")
     gdf.to_file(geojson_path, driver="GeoJSON")
 
-    with pytest.raises(ValueError, match="roof_material"):
+    with pytest.raises(ValueError, match="rs_roof"):
         apply_exported_buildings(geojson_path, tmp_path / "out.gpkg")

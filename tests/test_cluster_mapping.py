@@ -63,7 +63,7 @@ def test_neither_path_produces_template_and_mapping_required(tmp_path):
         cluster_raster=np.full((5, 5), -1),
         n_clusters=4,
         building_id_field="id",
-        reference_label_field="roof_material",
+        reference_label_field="rs_roof",
         output_directory=tmp_path,
     )
     assert result.source == "unmapped"

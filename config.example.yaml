@@ -14,7 +14,7 @@ manual_cluster_mapping_path: null
 output_directory: "[OUTPUT_DIRECTORY]"
 
 building_id_field: "[ID_FIELD]"
-reference_label_field: "roof_material"
+reference_label_field: "rs_roof"
 
 input_crs: "EPSG:4326"
 processing_crs: "EPSG:32616"

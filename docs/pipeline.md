@@ -6,7 +6,7 @@ why, module by module, in execution order.
 
 ## Data acquisition (`downloader/`)
 
-Building footprints are **always** user-supplied -- the downloader never
+Building footprints are **always** user-supplied. The downloader never
 touches them. Sentinel-2 and the high-resolution basemap are optional: if
 `sentinel_path`/`orthophoto_path` are left unset in the config, the CLI
 downloads the minimal extent needed automatically.
@@ -14,7 +14,7 @@ downloads the minimal extent needed automatically.
 ### Sentinel-2 (`sentinel_source.py`)
 
 Sentinel-2 scenes tile the world in ~110 km MGRS grid cells. An AOI can
-straddle more than one tile -- this actually happened with the San José
+straddle more than one tile: this actually happened with the San José
 example's full-city AOI, which touches 4 different tiles (16PGR, 16PHS,
 16PHR, 16PGS). A naive "pick the single least-cloud-cover scene" search can
 return a scene that only covers a *corner* of the requested AOI (its own
@@ -34,9 +34,9 @@ José example's Sentinel-2 coverage was **2%** of the AOI; after, **100%**
 (99.999% after cloud/NoData masking). See `test_downloader.py`.
 ```
 Only the AOI-sized window of each COG is ever read (via `/vsicurl/` range
-requests) -- never a whole scene. The reference grid for stacking bands is
+requests). Never a whole scene. The reference grid for stacking bands is
 chosen by native resolution (`_highest_resolution_band`), not by whichever
-band happens to be first in the config list -- so the mosaic always ends up
+band happens to be first in the config list, so the mosaic always ends up
 on the finest available grid (10 m for B02/B03/B04/B08) regardless of band
 ordering.
 
@@ -67,7 +67,7 @@ regression test in `test_downloader.py`.
 `unsupervised_classification/sentinel/`:
 
 - `band_reader.py`: identifies bands by name/metadata, never by raw
-  positional index -- works against SAFE products, loose JP2 files, or a
+  positional index: works against SAFE products, loose JP2 files, or a
   pre-built multiband GeoTIFF.
 - `reflectance.py`: applies the scale factor to convert digital numbers to
   reflectance when available.
@@ -78,10 +78,10 @@ regression test in `test_downloader.py`.
   masks), and pre-crops around the AOI before the full mask is applied, to
   keep memory/time down.
 
-The 11 bands B02/B03/B04/B05/B06/B07/B08/B8A/B09/B11/B12 are kept; B01/B10
+The 11 bands B02/B03/B04/B05/B06/B07/B08/B8A/B09/B11/B12 are kept. B01/B10
 are excluded (atmospheric bands, not useful for surface classification).
 Resampling 20 m/60 m bands up to a 10 m grid is documented as exactly what
-it is -- **a common grid, not new spatial information** -- and the original
+it is: **a common grid, not new spatial information**, and the original
 per-band resolution is preserved in `processing_metadata.json`.
 
 ## Orthophoto preprocessing
@@ -97,15 +97,15 @@ overwritten.
 Before fusion, `alignment.py` checks that both rasters share `processing_crs`
 and compatible affine transforms, and estimates any sub-pixel offset between
 them from their transforms directly. A warning is raised (not hidden) when
-the estimated offset exceeds half an orthophoto pixel -- a real
-methodological caveat that gets flagged rather than silently tolerated.
+the estimated offset exceeds half an orthophoto pixel. The
+pipeline flags it as a caveat.
 
 ## Gram-Schmidt spectral sharpening
 
 See [Theory & formulas](theory.md#gram-schmidt-spectral-sharpening) for the
 actual math. `gram_schmidt.py` implements
 `gram_schmidt_spectral_sharpening(multispectral, high_resolution_band,
-masks)`: this is a real orthogonal transform, not band concatenation --
+masks)`: this is a real orthogonal transform, not band concatenation,
 verified directly in `test_gram_schmidt.py`.
 
 ## Building mask
@@ -143,25 +143,25 @@ mutually exclusive paths, in priority order:
    classes, and a one-to-one correspondence.
 3. **Neither supplied**: clusters are exported as `cluster_0`..`cluster_N`,
    a `cluster_mapping_template.yaml` is written to fill in by hand, and
-   `roof_classification_status = mapping_required`. **This is the default** for
-   the San José example (see [San José example](examples/san-jose.md)) --
+   `rs_roofClassificationStatus = mapping_required`. **This is the default** for
+   the San José example (see [San José example](examples/san-jose.md)),
    no material name is ever invented without one of the two mechanisms
    above, or a human filling in the [interactive map](interactive-map.md).
 
 `dark_shadow` is kept as one of the four classes because the reference
 methodology calls for it, but it is documented everywhere (README, this
-site, the map's popups) as potentially representing an illumination/shadow
-condition rather than a physical roofing material.
+site, the map's popups) as a possible illumination/shadow
+condition, not a roofing material.
 
 ## Per-building zonal assignment
 
 See [Theory & formulas](theory.md#zonal-per-building-statistics).
 `zonal_assignment.py` overlays the classified raster with each building
-footprint and computes, per building: `roof_majority_cluster`, `roof_material`,
-`roof_majority_pixel_count`, `roof_majority_fraction`, `roof_second_cluster`,
-`roof_second_fraction`, `roof_valid_pixel_count`, `roof_total_pixel_count`,
-`roof_nodata_fraction`, `roof_cluster_distance_mean`, `roof_cluster_distance_margin`,
-`roof_shadow_dominated_flag`, `roof_classification_status`.
+footprint and computes, per building: `rs_roofMajorityCluster`, `rs_roof`,
+`rs_roofMajorityPixelCount`, `rs_roofShare`, `rs_roofSecondCluster`,
+`rs_roofSecondShare`, `rs_roofValidPixelCount`, `rs_roofTotalPixelCount`,
+`rs_roofNodataFraction`, `rs_roofClusterDistanceMean`, `rs_roofClusterDistanceMargin`,
+`rs_roofShadowDominated`, `rs_roofClassificationStatus`.
 
 ```{admonition} A third real bug: an O(n_buildings × raster_size) rescan
 :class: danger
@@ -183,12 +183,12 @@ Every pipeline run under `<output_directory>/` writes (non-exhaustive):
 |---|---|
 | `sentinel_preprocessed_10m.tif`, `orthophoto_preprocessed_4m.tif`, `fused_bands.tif` | Intermediate rasters at each stage |
 | `building_mask.tif`, `building_id_raster.tif` | Rasterized footprints |
-| `kmeans_clusters_4.tif` | **Per-pixel cluster raster** -- the classification result before any semantic mapping |
+| `kmeans_clusters_4.tif` | **Per-pixel cluster raster**: the classification result before any semantic mapping |
 | `roof_material_classes.tif` | Per-pixel semantic classes, once a mapping exists |
 | `buildings_roof_material.gpkg` | The final per-building vector layer, EPSG:4326 |
 | `cluster_centroids.csv`, `kmeans_diagnostics.csv`, `cluster_mapping.yaml`, `contingency_matrix.csv` | K-means + mapping artifacts |
 | `fusion_quality_report.csv` | Per-band fusion QC metrics |
-| `quality_report.md` + `figures/` + `quality_report.pdf` | Human-readable QC report -- see [Quality report](quality-report.md) |
-| `cluster_assignment_map.html` | Interactive review/assignment map -- see [Interactive map](interactive-map.md) |
+| `quality_report.md` + `figures/` + `quality_report.pdf` | Human-readable QC report: see [Quality report](quality-report.md) |
+| `cluster_assignment_map.html` | Interactive review/assignment map: see [Interactive map](interactive-map.md) |
 | `processing_metadata.json` | Full parameter/CRS/library-version record for the run |
 | `execution.log` | Every step, timed |

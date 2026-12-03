@@ -262,7 +262,7 @@ class _MappingPanel(MacroElement):
             var mapping = currentMapping();
             var exported = window[buildingsLayerVarName].toGeoJSON();
             exported.features.forEach(function(feature) {
-              var cluster = feature.properties.roof_majority_cluster;
+              var cluster = feature.properties.rs_roofMajorityCluster;
               if (cluster !== null && cluster !== undefined && mapping.hasOwnProperty(String(cluster))) {
                 feature.properties.roof_material = mapping[String(cluster)];
               }
@@ -522,8 +522,8 @@ def build_cluster_assignment_map(
 
     Args:
         buildings_gdf_4326: Building footprints with statistics, in EPSG:4326.
-        cluster_col: Column used to colour footprints (e.g. "roof_majority_cluster"
-            or "roof_material").
+        cluster_col: Column used to colour footprints (e.g. "rs_roofMajorityCluster"
+            or "rs_roof").
         output_html_path: Destination HTML file.
         class_names: Autocomplete suggestions for the four cluster inputs
             (never used to pre-fill a value -- see :class:`_MappingPanel`).
@@ -546,12 +546,12 @@ def build_cluster_assignment_map(
         The path of the written HTML file.
     """
     buildings_gdf_4326 = _round_geometry_precision(buildings_gdf_4326, coordinate_precision)
-    if "roof_majority_fraction" in buildings_gdf_4326.columns:
+    if "rs_roofShare" in buildings_gdf_4326.columns:
         # Displayed in popups as a spatial-dominance indicator, not a
         # calibrated probability -- 2 decimals is plenty and keeps the
         # popup readable instead of a long float64 tail.
         buildings_gdf_4326 = buildings_gdf_4326.copy()
-        buildings_gdf_4326["roof_majority_fraction"] = buildings_gdf_4326["roof_majority_fraction"].round(2)
+        buildings_gdf_4326["rs_roofShare"] = buildings_gdf_4326["rs_roofShare"].round(2)
 
     if buildings_gdf_4326.empty:
         centroid = (0.0, 0.0)
@@ -579,8 +579,8 @@ def build_cluster_assignment_map(
 
     popup_fields = [
         c for c in (
-            "building_id", "roof_majority_cluster", "roof_material",
-            "roof_majority_fraction", "roof_classification_status",
+            "building_id", "rs_roofMajorityCluster", "rs_roof",
+            "rs_roofShare", "rs_roofClassificationStatus",
         ) if c in buildings_gdf_4326.columns
     ]
 
@@ -595,8 +595,8 @@ def build_cluster_assignment_map(
     buildings_layer.add_to(fmap)
 
     cluster_ids = sorted(
-        {int(v) for v in buildings_gdf_4326.get("roof_majority_cluster", []).dropna().unique()}
-    ) if "roof_majority_cluster" in buildings_gdf_4326.columns else [0, 1, 2, 3]
+        {int(v) for v in buildings_gdf_4326.get("rs_roofMajorityCluster", []).dropna().unique()}
+    ) if "rs_roofMajorityCluster" in buildings_gdf_4326.columns else [0, 1, 2, 3]
     if not cluster_ids:
         cluster_ids = [0, 1, 2, 3]
 

@@ -4,7 +4,7 @@
 
 Implemented in `gram_schmidt.gram_schmidt_spectral_sharpening`. The goal is
 to inject the orthophoto's spatial detail into the Sentinel-2 bands while
-preserving Sentinel-2's spectral information -- not simple band
+preserving Sentinel-2's spectral information, not simple band
 concatenation.
 
 **1. Synthetic panchromatic band.** A low-resolution panchromatic band
@@ -54,7 +54,7 @@ relationship to the other bands (encoded in \(G_1, \dots, G_n\)) is
 preserved.
 
 **6. NoData restoration.** Any pixel invalid in either the orthophoto or
-Sentinel-2 in the fused stack is restored to NoData -- values used
+Sentinel-2 in the fused stack is restored to NoData, values used
 internally to keep the linear algebra well-defined at masked pixels are
 never allowed to leak into the classification.
 
@@ -147,7 +147,7 @@ $$
 
 reported alongside the contingency matrix itself, so an ambiguous
 correspondence (low agreement, or near-tied off-diagonal counts) is visible
-rather than hidden behind a single number.
+instead of hidden behind a single number.
 
 ## Zonal (per-building) statistics
 
@@ -170,19 +170,18 @@ $$
 d(\mathbf{x}_p, \boldsymbol\mu_c) = \lVert \mathbf{x}_p - \boldsymbol\mu_c \rVert_2
 $$
 
-with `roof_cluster_distance_mean` the mean distance of \(b\)'s pixels to their
-assigned centroid, and `roof_cluster_distance_margin` the mean gap between each
-pixel's nearest and second-nearest centroid distance -- a rough measure of
+with `rs_roofClusterDistanceMean` the mean distance of \(b\)'s pixels to their
+assigned centroid, and `rs_roofClusterDistanceMargin` the mean gap between each
+pixel's nearest and second-nearest centroid distance. A rough measure of
 how cleanly separated the building's pixels are from an alternate cluster.
 
-```{admonition} roof_majority_fraction is not a probability
+```{admonition} rs_roofShare is not a probability
 :class: warning
 
 K-means produces hard cluster assignments, not calibrated posterior
-probabilities. `roof_majority_fraction` measures *spatial dominance* of the
+probabilities. `rs_roofShare` measures *spatial dominance* of the
 majority class within a footprint -- how much of the roof agrees with
 the winning cluster -- not confidence in a statistical sense. When it
 falls below `minimum_majority_fraction` (default 0.5), the building
-keeps its majority class but is flagged `low_dominance`/`mixed_roof`
-rather than hiding the uncertainty.
+keeps its majority class but is flagged `low_dominance`/`mixed_roof`.
 ```

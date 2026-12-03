@@ -46,11 +46,11 @@ every function signature and in `processing_metadata.json`:
 | CRS | Where it's used | Why |
 |---|---|---|
 | `input_crs` (config, default EPSG:4326) | Reading user-supplied buildings/AOI | Lets users hand over data in whatever CRS is natural, most commonly lon/lat |
-| `processing_crs` (config, default EPSG:32616, UTM 16N) | Every raster operation: resampling, fusion, masking, K-means | Metric units are required for pixel sizes, buffers and area-based reasoning; EPSG:4326 degrees are not a fixed distance |
+| `processing_crs` (config, default EPSG:32616, UTM 16N) | Every raster operation: resampling, fusion, masking, K-means | Metric units are required for pixel sizes, buffers and area-based reasoning, EPSG:4326 degrees are not a fixed distance |
 | `output_crs` (config, default EPSG:4326) | The final `buildings_roof_material.gpkg` | Standard interchange CRS for the deliverable vector layer |
 
 Reprojecting between these is explicit at every boundary (see
-`_aoi_bounds_processing_crs` in `cli.py`, and `alignment.py`) -- nothing
+`_aoi_bounds_processing_crs` in `cli.py`, and `alignment.py`), nothing
 silently assumes degrees are metres or vice versa.
 
 ## Configuration model
@@ -60,7 +60,7 @@ construction: resolution ranges, zoom-level bounds, the fixed
 `roof_material_classes` vocabulary, extra-field rejection. Nested config
 groups (`SentinelSearchConfig`, `ClassificationConfig`,
 `BuildingMaskConfig`, `ZonalAssignmentConfig`, `NodataConfig`) mirror the
-pipeline stages that consume them; see [API reference](api/config.md) for
+pipeline stages that consume them. See [API reference](api/config.md) for
 every field.
 
 ## Data flow

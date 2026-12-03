@@ -8,19 +8,19 @@ a real screenshot.
 
 - **Background imagery**: a layer control *and* an in-panel `<select>`
   dropdown both switch between Google Satellite (default), Google Hybrid,
-  Esri World Imagery and OpenStreetMap -- both controls operate on the same
+  Esri World Imagery and OpenStreetMap: both controls operate on the same
   Leaflet layers so they stay in sync. An **opacity slider** next to the
   dropdown fades the active background layer, so coloured footprints stay
   legible over busy imagery.
 - **Building footprints**, coloured by cluster or resolved class, using a
   6-colour palette (`config.CLUSTER_COLORS`) deliberately avoiding red,
-  green, blue, black, brown and reddish-brown -- those already dominate
+  green, blue, black, brown and reddish-brown. Those already dominate
   typical satellite basemap colours (vegetation, water, shadow, bare
   soil/roofs), so a cluster colour from the same family would be hard to
   tell apart from the imagery underneath.
 - **A "Cluster raster (per pixel)" overlay**, an `ImageOverlay` built from
   `kmeans_clusters_4.tif` (see `raster_overlay.py`), so the actual per-pixel
-  classification -- not just each building's majority colour -- can be
+  classification: not just each building's majority colour, can be
   inspected directly against the imagery.
 - **A mapping panel** with one free-text input per cluster (pre-filled with
   suggestions, but any name can be typed), each with a colour swatch

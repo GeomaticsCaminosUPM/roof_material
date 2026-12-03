@@ -31,7 +31,7 @@ def synthetic_config(synthetic_data: dict[str, Path], tmp_path: Path) -> Pipelin
         reference_buildings_path=str(synthetic_data["buildings"]),
         output_directory=str(tmp_path / "output"),
         building_id_field="id",
-        reference_label_field="roof_material",
+        reference_label_field="rs_roof",
         input_crs="EPSG:32616",
         processing_crs="EPSG:32616",
         output_crs="EPSG:4326",

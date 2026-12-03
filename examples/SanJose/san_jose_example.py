@@ -131,7 +131,7 @@ def build_config(buildings_path: Path) -> PipelineConfig:
         manual_cluster_mapping_path=None,
         output_directory=str(OUTPUT_DIR),
         building_id_field="id",
-        reference_label_field="roof_material",
+        reference_label_field="rs_roof",
         input_crs="EPSG:5367",
         processing_crs="EPSG:32616",
         output_crs="EPSG:4326",
@@ -166,7 +166,7 @@ def main() -> int:
     # the four fixed roof_material_classes) as initial per-cluster values.
     gpkg_path = OUTPUT_DIR / "buildings_roof_material.gpkg"
     vector = gpd.read_file(gpkg_path)
-    col = "roof_material" if vector["roof_material"].notna().any() else "roof_majority_cluster"
+    col = "rs_roof" if vector["rs_roof"].notna().any() else "rs_roofMajorityCluster"
 
     from roof_material.raster_io import read_stack  # noqa: E402
     from roof_material.outputs import write_cluster_overlay  # noqa: E402

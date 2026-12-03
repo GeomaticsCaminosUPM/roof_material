@@ -147,7 +147,7 @@ def create_synthetic_dataset(output_dir: Path) -> dict[str, Path]:
         for left, bottom, right, top in rectangles
     ]
     buildings = gpd.GeoDataFrame(
-        {"id": list(range(1, n_buildings + 1)), "roof_material": classes},
+        {"id": list(range(1, n_buildings + 1)), "rs_roof": classes},
         geometry=geoms, crs=CRS,
     )
     buildings_path = output_dir / "synthetic_buildings.gpkg"

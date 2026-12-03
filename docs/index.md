@@ -3,7 +3,7 @@
 Roof material classification from Sentinel-2 + a high-resolution aerial/orthophoto
 image, fused via Gram-Schmidt pan-sharpening and classified with unsupervised
 K-means restricted to building footprints. Final output is a per-building
-vector layer with a `roof_material` class, in EPSG:4326.
+vector layer with a `rs_roof` class, in EPSG:4326.
 
 This site is the technical documentation: how each stage actually works, the
 package's internal architecture, the math behind the fusion and clustering

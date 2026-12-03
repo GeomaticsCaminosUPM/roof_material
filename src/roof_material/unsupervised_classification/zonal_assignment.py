@@ -108,15 +108,15 @@ def compute_building_statistics(
 
         if valid_pixel_count < config.zonal_assignment.minimum_valid_pixels:
             rows.append({
-                "building_id": building_id, "roof_majority_cluster": None,
-                "roof_material": None, "roof_majority_pixel_count": 0,
-                "roof_majority_fraction": 0.0, "roof_second_cluster": None,
-                "roof_second_fraction": 0.0, "roof_valid_pixel_count": valid_pixel_count,
-                "roof_total_pixel_count": total_pixel_count,
-                "roof_nodata_fraction": nodata_fraction,
-                "roof_cluster_distance_mean": None, "roof_cluster_distance_margin": None,
-                "roof_shadow_dominated_flag": False,
-                "roof_classification_status": STATUS_INSUFFICIENT_DATA,
+                "building_id": building_id, "rs_roofMajorityCluster": None,
+                "rs_roof": None, "rs_roofMajorityPixelCount": 0,
+                "rs_roofShare": 0.0, "rs_roofSecondCluster": None,
+                "rs_roofSecondShare": 0.0, "rs_roofValidPixelCount": valid_pixel_count,
+                "rs_roofTotalPixelCount": total_pixel_count,
+                "rs_roofNodataFraction": nodata_fraction,
+                "rs_roofClusterDistanceMean": None, "rs_roofClusterDistanceMargin": None,
+                "rs_roofShadowDominated": False,
+                "rs_roofClassificationStatus": STATUS_INSUFFICIENT_DATA,
             })
             continue
 
@@ -150,24 +150,24 @@ def compute_building_statistics(
 
         rows.append({
             "building_id": building_id,
-            "roof_majority_cluster": majority_cluster,
-            "roof_material": roof_material,
-            "roof_majority_pixel_count": majority_count,
-            "roof_majority_fraction": majority_fraction,
-            "roof_second_cluster": second_cluster,
-            "roof_second_fraction": second_fraction,
-            "roof_valid_pixel_count": valid_pixel_count,
-            "roof_total_pixel_count": total_pixel_count,
-            "roof_nodata_fraction": nodata_fraction,
-            "roof_cluster_distance_mean": cluster_distance_mean,
-            "roof_cluster_distance_margin": margin,
-            "roof_shadow_dominated_flag": shadow_dominated,
-            "roof_classification_status": status,
+            "rs_roofMajorityCluster": majority_cluster,
+            "rs_roof": roof_material,
+            "rs_roofMajorityPixelCount": majority_count,
+            "rs_roofShare": majority_fraction,
+            "rs_roofSecondCluster": second_cluster,
+            "rs_roofSecondShare": second_fraction,
+            "rs_roofValidPixelCount": valid_pixel_count,
+            "rs_roofTotalPixelCount": total_pixel_count,
+            "rs_roofNodataFraction": nodata_fraction,
+            "rs_roofClusterDistanceMean": cluster_distance_mean,
+            "rs_roofClusterDistanceMargin": margin,
+            "rs_roofShadowDominated": shadow_dominated,
+            "rs_roofClassificationStatus": status,
         })
     frame = pd.DataFrame(rows)
     LOGGER.info(
         "computed zonal statistics for %d buildings (%d classified)",
-        len(frame), int((frame["roof_classification_status"] == STATUS_CLASSIFIED).sum()),
+        len(frame), int((frame["rs_roofClassificationStatus"] == STATUS_CLASSIFIED).sum()),
     )
     return frame
 

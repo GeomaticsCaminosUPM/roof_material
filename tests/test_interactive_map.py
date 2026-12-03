@@ -20,10 +20,10 @@ def _buildings_gdf() -> gpd.GeoDataFrame:
     return gpd.GeoDataFrame(
         {
             "building_id": [1, 2, 3],
-            "roof_majority_cluster": [0, 1, 2],
-            "roof_material": ["cluster_0", "cluster_1", "cluster_2"],
-            "roof_majority_fraction": [0.123456789, 0.5, 0.999999],
-            "roof_classification_status": ["mapping_required"] * 3,
+            "rs_roofMajorityCluster": [0, 1, 2],
+            "rs_roof": ["cluster_0", "cluster_1", "cluster_2"],
+            "rs_roofShare": [0.123456789, 0.5, 0.999999],
+            "rs_roofClassificationStatus": ["mapping_required"] * 3,
         },
         geometry=geometries,
         crs="EPSG:4326",
@@ -32,7 +32,7 @@ def _buildings_gdf() -> gpd.GeoDataFrame:
 
 def test_map_html_contains_one_row_per_cluster_and_basemap_options(tmp_path):
     output_path = tmp_path / "map.html"
-    build_cluster_assignment_map(_buildings_gdf(), "roof_majority_cluster", output_path)
+    build_cluster_assignment_map(_buildings_gdf(), "rs_roofMajorityCluster", output_path)
 
     html = output_path.read_text(encoding="utf-8")
     assert output_path.exists()
@@ -55,14 +55,14 @@ def test_buildings_embedded_exactly_once(tmp_path):
     only once in the file.
     """
     output_path = tmp_path / "map.html"
-    build_cluster_assignment_map(_buildings_gdf(), "roof_majority_cluster", output_path)
+    build_cluster_assignment_map(_buildings_gdf(), "rs_roofMajorityCluster", output_path)
     html = output_path.read_text(encoding="utf-8")
     assert html.count('"building_id"') == 1
 
 
 def test_majority_fraction_rounded_to_two_decimals(tmp_path):
     output_path = tmp_path / "map.html"
-    build_cluster_assignment_map(_buildings_gdf(), "roof_majority_cluster", output_path)
+    build_cluster_assignment_map(_buildings_gdf(), "rs_roofMajorityCluster", output_path)
     html = output_path.read_text(encoding="utf-8")
     assert "0.123456789" not in html
     assert "0.12" in html
@@ -86,7 +86,7 @@ def test_coordinate_precision_too_coarse_falls_back_instead_of_vanishing(tmp_pat
     keep their original geometry."""
     output_path = tmp_path / "map.html"
     build_cluster_assignment_map(
-        _buildings_gdf(), "roof_majority_cluster", output_path, coordinate_precision=2
+        _buildings_gdf(), "rs_roofMajorityCluster", output_path, coordinate_precision=2
     )
     assert output_path.exists()
     assert output_path.stat().st_size > 0
@@ -96,7 +96,7 @@ def test_class_names_can_be_empty(tmp_path):
     """An empty candidate list must not crash -- every cluster input starts blank."""
     output_path = tmp_path / "map.html"
     build_cluster_assignment_map(
-        _buildings_gdf(), "roof_majority_cluster", output_path, class_names=()
+        _buildings_gdf(), "rs_roofMajorityCluster", output_path, class_names=()
     )
     assert output_path.exists()
 
@@ -110,7 +110,7 @@ def test_class_names_never_prefill_the_inputs(tmp_path):
     """
     output_path = tmp_path / "map.html"
     build_cluster_assignment_map(
-        _buildings_gdf(), "roof_majority_cluster", output_path,
+        _buildings_gdf(), "rs_roofMajorityCluster", output_path,
         class_names=("metalic", "light_concrete", "dark_shadow", "asphalt"),
     )
     html = output_path.read_text(encoding="utf-8")
@@ -126,7 +126,7 @@ def test_cluster_overlay_layer_added_when_path_given(tmp_path):
 
     output_path = tmp_path / "map.html"
     build_cluster_assignment_map(
-        _buildings_gdf(), "roof_majority_cluster", output_path,
+        _buildings_gdf(), "rs_roofMajorityCluster", output_path,
         cluster_overlay_path=overlay_path,
         cluster_overlay_bounds=[[9.899, -84.101], [9.902, -84.098]],
     )
@@ -137,7 +137,7 @@ def test_cluster_overlay_layer_added_when_path_given(tmp_path):
 def test_panel_references_a_layer_variable_that_is_actually_defined(tmp_path):
     """The export button's window[varName] must point at a real defined layer."""
     output_path = tmp_path / "map.html"
-    build_cluster_assignment_map(_buildings_gdf(), "roof_majority_cluster", output_path)
+    build_cluster_assignment_map(_buildings_gdf(), "rs_roofMajorityCluster", output_path)
     html = output_path.read_text(encoding="utf-8")
 
     match = re.search(r"buildingsLayerVarName\s*=\s*\"([a-zA-Z0-9_]+)\"", html)

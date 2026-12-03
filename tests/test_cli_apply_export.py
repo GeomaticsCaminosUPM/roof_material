@@ -25,7 +25,7 @@ def test_apply_export_cli_overwrites_gpkg_from_map_export(synthetic_config, tmp_
     # Simulate what the interactive map's "Export buildings" button downloads:
     # every original column plus geometry, with roof_material overwritten.
     exported = original.copy()
-    exported["roof_material"] = "metalic"
+    exported["rs_roof"] = "metalic"
     exported_path = tmp_path / "buildings_roof_material.geojson"
     exported.to_file(exported_path, driver="GeoJSON")
 
@@ -36,7 +36,7 @@ def test_apply_export_cli_overwrites_gpkg_from_map_export(synthetic_config, tmp_
 
     reapplied = gpd.read_file(gpkg_path)
     assert len(reapplied) == len(original)
-    assert set(reapplied["roof_material"]) == {"metalic"}
+    assert set(reapplied["rs_roof"]) == {"metalic"}
     assert set(original.columns) <= set(reapplied.columns)
 
 

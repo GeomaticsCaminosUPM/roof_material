@@ -3,7 +3,7 @@
 Roof material classification from Sentinel-2 + a high-resolution aerial/orthophoto
 image, fused via Gram-Schmidt pan-sharpening and classified with unsupervised
 K-means restricted to building footprints. Final output is a per-building vector
-layer with a `roof_material` class, in EPSG:4326.
+layer with a `rs_roof` class, in EPSG:4326.
 
 For a deeper technical explanation of every pipeline stage, the package's
 internal architecture, and a full walkthrough of the San José example with
@@ -37,8 +37,8 @@ gdf = rm.finish(cfg)                                  # roof_material per footpr
   `dark_shadow`, `metalic`, `light_concrete`, `asphalt` it is (brightness-based suggestion
   prefilled). Alternatives: `rm.assign_clusters(cfg, labels={0: "asphalt", ...})`,
   a reference layer, or a manual YAML. With none of these the output keeps
-  `roof_classification_status = "mapping_required"`.
-- `rm.run(aoi, cluster_labels={...})` does everything in one call; CLI: `run-all --interactive`.
+  `rs_roofClassificationStatus = "mapping_required"`.
+- `rm.run(aoi, cluster_labels={...})` does everything in one call. CLI: `run-all --interactive`.
 - Legacy names `metallic` / `bright_concrete` are still accepted and normalised.
 
 ## Package layout
@@ -69,33 +69,33 @@ sibling could reuse the same infrastructure.
 ## Key methodological notes
 
 - Sentinel-2 is a **multispectral** sensor (11 usable bands: B02-B09, B11,
-  B12; B01/B10 are excluded). Resampling a 20 m/60 m band onto a 10 m grid
-  does **not** create new spatial detail -- it only puts bands on a common
+  B12, B01/B10 are excluded). Resampling a 20 m/60 m band onto a 10 m grid
+  does **not** create new spatial detail. It only puts bands on a common
   grid. The pipeline records each band's native resolution in
   `processing_metadata.json`.
-- Spatial detail in the fused product comes **only** from the orthophoto;
-  spectral information comes from Sentinel-2. The Gram-Schmidt transform
+- Spatial detail in the fused product comes **only** from the orthophoto.
+  Spectral information comes from Sentinel-2. The Gram-Schmidt transform
   (`unsupervised_classification/gram_schmidt.py`) is a real orthogonalisation,
   not band concatenation.
 - **K-means does not know what its clusters mean.** Cluster ids are purely
-  numeric. The pipeline never hardcodes `cluster_0 = metallic`; instead it
+  numeric. The pipeline never hardcodes `cluster_0 = metallic`. Instead it
   resolves the mapping via a reference-buildings layer (Hungarian algorithm on
   a contingency table), a manual YAML file, or leaves it unmapped with a
-  template to fill in (`roof_classification_status = "mapping_required"`).
+  template to fill in (`rs_roofClassificationStatus = "mapping_required"`).
 - `dark_shadow` is documented as a class that may represent **shadow or
   illumination conditions**, not necessarily a physical roof material.
-- `roof_majority_fraction` measures the spatial dominance of the assigned class
+- `rs_roofShare` measures the spatial dominance of the assigned class
   within a building footprint. It is **not** a calibrated probability.
 
 ## Naming conventions
 
-Classes `dark_shadow`, `metalic`, `light_concrete`, `asphalt` (aliases `metallic`, `metal`, `bright_concrete`); per-building columns `roof_material`, `majority_*`, `second_*`, `roof_valid_pixel_count`, `roof_nodata_fraction`, `cluster_distance_*`, `roof_shadow_dominated_flag`, `roof_classification_status`, and the spectral indices `roof_swir_albedo`, `roof_ndbi`, `roof_clay_ratio`, `roof_spectral_flatness`. [Full list](https://geomaticscaminosupm.github.io/roof_material/naming.html).
+Classes `dark_shadow`, `metalic`, `light_concrete`, `asphalt` (aliases `metallic`, `metal`, `bright_concrete`). Per-building columns `rs_roof` (class), `rs_roofShare` (share of roof pixels in that class), the cluster diagnostics `rs_roofMajorityCluster`, `rs_roofSecond*`, `rs_roofValid*`, `rs_roofClusterDistance*`, `rs_roofClassificationStatus`, and the material index `rs_clayRatio` (median per-pixel SWIR1/SWIR2 ratio, the paint-, light-, moisture- and vegetation-dependent indices were removed, see the docs naming page).
 
 ## Install
 
 This package is set up with [uv](https://docs.astral.sh/uv/): `pyproject.toml`
 and `uv.lock` live at the repository root, and `uv sync` manages the `.venv`
-there directly -- no subdirectory, no environment-variable redirection.
+there directly: no subdirectory, no environment-variable redirection.
 
 ```bash
 uv sync --group docs
@@ -121,7 +121,7 @@ python -m venv .venv
 Optional: install [pandoc](https://pandoc.org) plus a LaTeX engine
 (`pdflatex`, `xelatex` or `lualatex`) to also get `quality_report.pdf`
 rendered automatically after each run. Without it, `quality_report.md` and
-its `figures/` folder are still written -- the PDF step just logs a warning
+its `figures/` folder are still written. The PDF step just logs a warning
 and is skipped.
 
 ## CLI usage
@@ -140,26 +140,26 @@ Add `--overwrite` to force recomputation of already-written outputs. Every
 subcommand returns a non-zero exit code on failure and logs to both the
 console and `<output_directory>/execution.log`.
 
-Copy `config.example.yaml`, fill in `buildings_path` (always required --
+Copy `config.example.yaml`, fill in `buildings_path` (always required,
 building footprints are never auto-downloaded) and, optionally,
 `sentinel_path` / `orthophoto_path`. Leaving those two unset makes
 `preprocess`/`run-all` auto-download the minimal Sentinel-2 window
 (Microsoft Planetary Computer STAC), always at the highest native resolution
 among the requested bands, and a Google Satellite / Esri / Bing basemap
 mosaic for the buildings' bounding box. The basemap is downloaded at the
-highest zoom level the chosen provider supports; set
-`orthophoto_zoom_level` (0-25) to request a specific level instead -- a value
+highest zoom level the chosen provider supports. Set
+`orthophoto_zoom_level` (0-25) to request a specific level instead. A value
 above the provider's real maximum is clamped down to that maximum rather
 than failing. For a city-sized AOI (not just a single block), "highest
 resolution available" would need an infeasible number of tiles, so the
 requested zoom is automatically stepped down to whatever keeps the tile
 count tractable (a few thousand tiles), logging a warning when that
-happens -- see `downloader.clamp_zoom_to_tile_budget`.
+happens: see `downloader.clamp_zoom_to_tile_budget`.
 
 ### Reviewing and assigning clusters interactively
 
 On the first run, before any cluster<->material correspondence exists,
-`roof_material` is filled with placeholder `cluster_0`..`cluster_N` labels
+`rs_roof` is filled with placeholder `cluster_0`..`cluster_N` labels
 (not left null) so the map has something meaningful to colour and review
 immediately.
 
@@ -169,7 +169,7 @@ shows building footprints coloured by cluster/class, a **layer control** (and
 a matching in-panel dropdown, with an opacity slider next to it) to switch
 the background imagery between Google Satellite (shown by default),
 Google Hybrid, Esri World Imagery and OpenStreetMap, and to toggle a
-**"Cluster raster (per pixel)"** overlay -- a colourized render of
+**"Cluster raster (per pixel)"** overlay. A colourized render of
 `kmeans_clusters_4.tif` itself, so per-pixel classification detail (not just
 each building's majority colour) can be inspected directly on the map.
 Cluster/class colours (both this overlay and the building fill colours) use
@@ -182,11 +182,10 @@ from `roof_material_classes`, but any name can be typed) plus a live
 "assigned names" box that flags empty, duplicate or stray-whitespace
 entries as you type. Two export buttons:
 
-For large building counts, the map file itself can get large -- it's fully
+For large building counts, the map file itself can get large. It's fully
 self-contained (`file://`, no server), so every building's geometry and
 attributes are embedded once (not duplicated: the "Export buildings" button
-reads its data back out of the already-rendered map layer rather than
-embedding a second copy), and coordinates are rounded to ~1.1 cm precision
+reads its data back from the rendered map layer, so there is no second copy), and coordinates are rounded to ~1.1 cm precision
 (`build_cluster_assignment_map(..., coordinate_precision=7)`, lower for
 smaller files) since sub-centimetre precision is never visible on a map
 anyway.
@@ -197,7 +196,7 @@ anyway.
   labels through the normal pipeline (majority/fraction/status all
   recomputed).
 - **Export buildings (GeoJSON + roof_material)** downloads every building's
-  original attribute columns plus geometry and the resolved `roof_material`
+  original attribute columns plus geometry and the resolved `rs_roof`
   from the current per-cluster names, computed client-side, no network
   round-trip. Turn that into the final GeoPackage (overwriting
   `buildings_roof_material.gpkg`) with:
@@ -206,7 +205,7 @@ anyway.
   python -m roof_material.cli apply-export --config config.yaml --geojson buildings_roof_material.geojson
   ```
 
-  This skips recomputing majority/fraction/status -- it's a direct
+  This skips recomputing majority/fraction/status. It's a direct
   attribute overwrite from what you assigned on the map. Use the YAML +
   `assign-buildings` route instead when you want those statistics
   recomputed consistently, e.g. after changing
@@ -217,7 +216,7 @@ anyway.
 Google Satellite, Esri World Imagery and Bing Aerial XYZ tiles are fetched only
 for the minimal area covering your buildings' bounding box, intended for
 evaluation/research use. You are responsible for complying with each
-provider's terms of service for your use case; for production or
+provider's terms of service for your use case. For production or
 high-volume use, obtain imagery through each provider's licensed API instead.
 
 ## Tests
@@ -228,7 +227,7 @@ high-volume use, obtain imagery through each provider's licensed API instead.
 
 All tests run fully offline against a small synthetic dataset generated by
 `scripts/create_synthetic_test_data.py` (11-band synthetic Sentinel-2 stack,
-synthetic RGB orthophoto, synthetic buildings with reference `roof_material`
+synthetic RGB orthophoto, synthetic buildings with reference `rs_roof`
 labels). Network-dependent acquisition code (`downloader/`) isolates its HTTP
 calls into small functions (`_fetch_tile`, `_search_best_item`,
 `_read_band_window`) so it can be exercised without hitting the network in
@@ -243,4 +242,4 @@ download.
 
 ## License
 
-EUPL-1.2 -- see [`LICENSE`](LICENSE).
+EUPL-1.2. See [`LICENSE`](LICENSE).

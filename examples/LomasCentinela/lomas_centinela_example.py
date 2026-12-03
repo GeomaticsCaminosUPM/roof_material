@@ -60,7 +60,7 @@ def build_config() -> PipelineConfig:
         manual_cluster_mapping_path=str(EXAMPLE_DIR / "manual_cluster_mapping.yaml"),
         output_directory=str(OUTPUT_DIR),
         building_id_field="id",
-        reference_label_field="roof_material",
+        reference_label_field="rs_roof",
         input_crs="EPSG:4326",
         processing_crs="EPSG:32613",  # UTM 13N, matches this AOI (Zapopan, Jalisco)
         output_crs="EPSG:4326",

@@ -30,5 +30,5 @@ def test_run_all_end_to_end(synthetic_config, tmp_path):
 
     vector = gpd.read_file(output_dir / "buildings_roof_material.gpkg")
     assert len(vector) == 18
-    classified = vector[vector["roof_material"].notna()]
-    assert classified["roof_material"].isin(ROOF_MATERIAL_CLASSES).all()
+    classified = vector[vector["rs_roof"].notna()]
+    assert classified["rs_roof"].isin(ROOF_MATERIAL_CLASSES).all()

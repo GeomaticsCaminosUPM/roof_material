@@ -255,6 +255,14 @@ def run_cluster(config: PipelineConfig) -> None:
         write_geotiff(output_dir / CLUSTER_RASTER_NAME, result.cluster_raster,
                       grid.transform, grid.crs, nodata=-1)
 
+    if config.export_index_rasters:
+        from .unsupervised_classification.spectra import spectral_index_rasters
+
+        with log_step(LOGGER, "spectral index rasters over the whole AOI"):
+            for name, arr in spectral_index_rasters(fused, band_names).items():
+                write_geotiff(output_dir / f"{name}.tif", np.where(valid, arr, np.nan).astype("float32"),
+                              grid.transform, grid.crs, nodata=float("nan"))
+
     if config.export_full_extent_cluster_raster:
         with log_step(LOGGER, "predict full-extent cluster raster (visualization only)"):
             full_extent_raster = predict_full_extent(fused, valid, result)
@@ -331,11 +339,12 @@ def run_assign_buildings(config: PipelineConfig) -> gpd.GeoDataFrame:
             id_raster, cluster_raster, fused, centroids, mapping, building_ids, config,
         )
 
-    with log_step(LOGGER, "compute roof colour and spectral means"):
+    with log_step(LOGGER, "compute the roof material index"):
         from .unsupervised_classification.spectra import compute_roof_spectra
 
-        ortho = read_stack(output_dir / "orthophoto_preprocessed_4m.tif")[0]
-        spectra = compute_roof_spectra(id_raster, ortho[:3], fused, building_ids)
+        from .raster_io import read_band_names
+
+        spectra = compute_roof_spectra(id_raster, fused, building_ids, read_band_names(output_dir / FUSED_RASTER_NAME))
         statistics = statistics.merge(spectra, on="building_id", how="left")
 
     with log_step(LOGGER, "write final vector layer"):
@@ -418,7 +427,7 @@ def _run_quality_report(config: PipelineConfig) -> None:
 def _run_interactive_map(config: PipelineConfig, vector: gpd.GeoDataFrame) -> None:
     """Build the interactive cluster-assignment review map."""
     output_dir = Path(config.output_directory)
-    col = "roof_material" if vector["roof_material"].notna().any() else "roof_majority_cluster"
+    col = "rs_roof" if vector["rs_roof"].notna().any() else "rs_roofMajorityCluster"
 
     cluster_raster, cluster_transform, cluster_crs, _ = read_stack(output_dir / CLUSTER_RASTER_NAME)
     overlay_path, overlay_bounds = write_cluster_overlay(

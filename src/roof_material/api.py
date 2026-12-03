@@ -105,7 +105,7 @@ def run(
         aoi, buildings, output_dir, **config: See :func:`prepare`.
         cluster_labels: ``{0: "asphalt", ...}`` to skip questions.
         interactive: Ask for labels in the terminal when ``cluster_labels`` is None.
-            Without labels the result has ``roof_classification_status="mapping_required"``.
+            Without labels the result has ``rs_roofClassificationStatus="mapping_required"``.
             In Jupyter prefer ``prepare`` -> ``assign_clusters`` -> ``finish``.
     """
     cfg = prepare(aoi, buildings, output_dir, **config)
