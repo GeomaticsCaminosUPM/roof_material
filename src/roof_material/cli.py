@@ -418,7 +418,7 @@ def _run_quality_report(config: PipelineConfig) -> None:
 def _run_interactive_map(config: PipelineConfig, vector: gpd.GeoDataFrame) -> None:
     """Build the interactive cluster-assignment review map."""
     output_dir = Path(config.output_directory)
-    col = "roof_material" if vector["roof_material"].notna().any() else "majority_cluster"
+    col = "roof_material" if vector["roof_material"].notna().any() else "roof_majority_cluster"
 
     cluster_raster, cluster_transform, cluster_crs, _ = read_stack(output_dir / CLUSTER_RASTER_NAME)
     overlay_path, overlay_bounds = write_cluster_overlay(

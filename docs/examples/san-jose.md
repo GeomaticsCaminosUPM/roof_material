@@ -23,7 +23,7 @@ EPSG:5367 (CR05/CRTM05).
    drive the reference-based mechanism. No cluster↔material assignment
    happens automatically -- the first run leaves every building's
    `roof_material` as a `cluster_N` placeholder
-   (`classification_status = mapping_required`), and the user assigns real
+   (`roof_classification_status = mapping_required`), and the user assigns real
    class names themselves via the interactive map.
 4. Runs the full pipeline through the package's own `roof_material.cli`
    functions (no reimplemented logic in the example script).

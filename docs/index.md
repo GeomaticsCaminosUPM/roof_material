@@ -68,6 +68,7 @@ installation
 architecture
 theory
 pipeline
+naming
 interactive-map
 quality-report
 limitations

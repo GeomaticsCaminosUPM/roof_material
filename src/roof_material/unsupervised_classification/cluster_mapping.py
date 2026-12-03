@@ -284,7 +284,7 @@ def write_mapping_template(n_clusters: int, path: str | Path) -> Path:
     destination.write_text("\n".join(lines) + "\n", encoding="utf-8")
     LOGGER.warning(
         "no reference layer or manual mapping supplied; wrote template to %s "
-        "and left clusters unmapped (classification_status=mapping_required)",
+        "and left clusters unmapped (roof_classification_status=mapping_required)",
         destination,
     )
     return destination

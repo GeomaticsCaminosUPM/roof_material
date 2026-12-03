@@ -20,7 +20,7 @@ a synthetic RGB orthophoto, and a buildings GeoPackage with a reference
 | Cluster mapping | `test_cluster_mapping.py` | Hungarian-algorithm reference matching, manual YAML validation, template generation |
 | Zonal statistics | `test_zonal_majority.py` | Majority/low-dominance/insufficient-data status flags, and a **performance regression test** for the O(n×raster) bug described in [Pipeline stages](pipeline.md) |
 | Downloader | `test_downloader.py` | Tile math, zoom resolution/clamping, and a direct regression test for the basemap mosaic georeferencing bug |
-| Interactive map | `test_interactive_map.py` | No duplicate data embed, coordinate-precision rounding (and its collapse-to-empty edge case), majority_fraction rounding, basemap options, cluster-overlay wiring |
+| Interactive map | `test_interactive_map.py` | No duplicate data embed, coordinate-precision rounding (and its collapse-to-empty edge case), roof_majority_fraction rounding, basemap options, cluster-overlay wiring |
 | Markdown report | `test_markdown_report.py` | Table orientation/renaming, figure-grid structure, graceful no-op when `pandoc` is missing |
 | Quality plots | `test_quality_plots.py` | Palette hue checks (no red/green/blue/black/brown), colourbar tick correctness |
 | Export round-trip | `test_apply_export.py`, `test_cli_apply_export.py` | GeoJSON→GeoPackage conversion, exercised via the `apply-export` CLI subcommand after a full synthetic `run-all` |

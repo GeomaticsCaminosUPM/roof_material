@@ -37,7 +37,7 @@ gdf = rm.finish(cfg)                                  # roof_material per footpr
   `dark_shadow`, `metalic`, `light_concrete`, `asphalt` it is (brightness-based suggestion
   prefilled). Alternatives: `rm.assign_clusters(cfg, labels={0: "asphalt", ...})`,
   a reference layer, or a manual YAML. With none of these the output keeps
-  `classification_status = "mapping_required"`.
+  `roof_classification_status = "mapping_required"`.
 - `rm.run(aoi, cluster_labels={...})` does everything in one call; CLI: `run-all --interactive`.
 - Legacy names `metallic` / `bright_concrete` are still accepted and normalised.
 
@@ -81,11 +81,15 @@ sibling could reuse the same infrastructure.
   numeric. The pipeline never hardcodes `cluster_0 = metallic`; instead it
   resolves the mapping via a reference-buildings layer (Hungarian algorithm on
   a contingency table), a manual YAML file, or leaves it unmapped with a
-  template to fill in (`classification_status = "mapping_required"`).
+  template to fill in (`roof_classification_status = "mapping_required"`).
 - `dark_shadow` is documented as a class that may represent **shadow or
   illumination conditions**, not necessarily a physical roof material.
-- `majority_fraction` measures the spatial dominance of the assigned class
+- `roof_majority_fraction` measures the spatial dominance of the assigned class
   within a building footprint. It is **not** a calibrated probability.
+
+## Naming conventions
+
+Classes `dark_shadow`, `metalic`, `light_concrete`, `asphalt` (aliases `metallic`, `metal`, `bright_concrete`); per-building columns `roof_material`, `majority_*`, `second_*`, `roof_valid_pixel_count`, `roof_nodata_fraction`, `cluster_distance_*`, `roof_shadow_dominated_flag`, `roof_classification_status`, and the spectral indices `roof_swir_albedo`, `roof_ndbi`, `roof_clay_ratio`, `roof_spectral_flatness`. [Full list](https://geomaticscaminosupm.github.io/roof_material/naming.html).
 
 ## Install
 

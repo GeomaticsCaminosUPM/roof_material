@@ -170,16 +170,16 @@ $$
 d(\mathbf{x}_p, \boldsymbol\mu_c) = \lVert \mathbf{x}_p - \boldsymbol\mu_c \rVert_2
 $$
 
-with `cluster_distance_mean` the mean distance of \(b\)'s pixels to their
-assigned centroid, and `cluster_distance_margin` the mean gap between each
+with `roof_cluster_distance_mean` the mean distance of \(b\)'s pixels to their
+assigned centroid, and `roof_cluster_distance_margin` the mean gap between each
 pixel's nearest and second-nearest centroid distance -- a rough measure of
 how cleanly separated the building's pixels are from an alternate cluster.
 
-```{admonition} majority_fraction is not a probability
+```{admonition} roof_majority_fraction is not a probability
 :class: warning
 
 K-means produces hard cluster assignments, not calibrated posterior
-probabilities. `majority_fraction` measures *spatial dominance* of the
+probabilities. `roof_majority_fraction` measures *spatial dominance* of the
 majority class within a footprint -- how much of the roof agrees with
 the winning cluster -- not confidence in a statistical sense. When it
 falls below `minimum_majority_fraction` (default 0.5), the building

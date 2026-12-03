@@ -38,11 +38,11 @@ def test_majority_and_fraction_computed_correctly(tmp_path):
     )
     stats = stats.set_index("building_id")
 
-    assert stats.loc[1, "majority_cluster"] == 0
-    assert stats.loc[1, "valid_pixel_count"] == 6
-    assert stats.loc[1, "majority_pixel_count"] == 5
-    assert stats.loc[1, "majority_fraction"] == pytest_approx(5 / 6)
-    assert stats.loc[1, "classification_status"] == STATUS_CLASSIFIED
+    assert stats.loc[1, "roof_majority_cluster"] == 0
+    assert stats.loc[1, "roof_valid_pixel_count"] == 6
+    assert stats.loc[1, "roof_majority_pixel_count"] == 5
+    assert stats.loc[1, "roof_majority_fraction"] == pytest_approx(5 / 6)
+    assert stats.loc[1, "roof_classification_status"] == STATUS_CLASSIFIED
     assert stats.loc[1, "roof_material"] == "metalic"
 
 
@@ -63,7 +63,7 @@ def test_low_dominance_flag_triggers(tmp_path):
     stats = compute_building_statistics(
         id_raster, cluster_raster, fused, centroids, mapping, [1], config
     ).set_index("building_id")
-    assert stats.loc[1, "classification_status"] == STATUS_LOW_DOMINANCE
+    assert stats.loc[1, "roof_classification_status"] == STATUS_LOW_DOMINANCE
     assert stats.loc[1, "roof_material"] is not None  # majority class kept, not hidden
 
 
@@ -78,7 +78,7 @@ def test_insufficient_data_flag_triggers(tmp_path):
     stats = compute_building_statistics(
         id_raster, cluster_raster, fused, centroids, mapping, [1], config
     ).set_index("building_id")
-    assert stats.loc[1, "classification_status"] == STATUS_INSUFFICIENT_DATA
+    assert stats.loc[1, "roof_classification_status"] == STATUS_INSUFFICIENT_DATA
     assert stats.loc[1, "roof_material"] is None
 
 
@@ -115,5 +115,5 @@ def test_scales_to_many_buildings_without_full_raster_rescans(tmp_path):
     # Cross-check one building's total_pixel_count against a direct scan.
     sample_id = building_ids[0]
     expected_total = int((id_raster == sample_id).sum())
-    actual_total = stats.set_index("building_id").loc[sample_id, "total_pixel_count"]
+    actual_total = stats.set_index("building_id").loc[sample_id, "roof_total_pixel_count"]
     assert actual_total == expected_total

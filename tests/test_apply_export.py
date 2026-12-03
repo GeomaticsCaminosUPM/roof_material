@@ -13,7 +13,7 @@ def _exported_geojson(path, roof_material=("metalic", "asphalt")) -> None:
     gdf = gpd.GeoDataFrame(
         {
             "building_id": [1, 2],
-            "majority_cluster": [0, 1],
+            "roof_majority_cluster": [0, 1],
             "roof_material": list(roof_material),
             "n_floors": [3, 5],  # an arbitrary original attribute column
         },

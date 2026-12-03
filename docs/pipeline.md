@@ -143,7 +143,7 @@ mutually exclusive paths, in priority order:
    classes, and a one-to-one correspondence.
 3. **Neither supplied**: clusters are exported as `cluster_0`..`cluster_N`,
    a `cluster_mapping_template.yaml` is written to fill in by hand, and
-   `classification_status = mapping_required`. **This is the default** for
+   `roof_classification_status = mapping_required`. **This is the default** for
    the San José example (see [San José example](examples/san-jose.md)) --
    no material name is ever invented without one of the two mechanisms
    above, or a human filling in the [interactive map](interactive-map.md).
@@ -157,11 +157,11 @@ condition rather than a physical roofing material.
 
 See [Theory & formulas](theory.md#zonal-per-building-statistics).
 `zonal_assignment.py` overlays the classified raster with each building
-footprint and computes, per building: `majority_cluster`, `roof_material`,
-`majority_pixel_count`, `majority_fraction`, `second_cluster`,
-`second_fraction`, `valid_pixel_count`, `total_pixel_count`,
-`nodata_fraction`, `cluster_distance_mean`, `cluster_distance_margin`,
-`shadow_dominated_flag`, `classification_status`.
+footprint and computes, per building: `roof_majority_cluster`, `roof_material`,
+`roof_majority_pixel_count`, `roof_majority_fraction`, `roof_second_cluster`,
+`roof_second_fraction`, `roof_valid_pixel_count`, `roof_total_pixel_count`,
+`roof_nodata_fraction`, `roof_cluster_distance_mean`, `roof_cluster_distance_margin`,
+`roof_shadow_dominated_flag`, `roof_classification_status`.
 
 ```{admonition} A third real bug: an O(n_buildings × raster_size) rescan
 :class: danger

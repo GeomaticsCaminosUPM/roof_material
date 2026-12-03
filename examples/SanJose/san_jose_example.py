@@ -166,7 +166,7 @@ def main() -> int:
     # the four fixed roof_material_classes) as initial per-cluster values.
     gpkg_path = OUTPUT_DIR / "buildings_roof_material.gpkg"
     vector = gpd.read_file(gpkg_path)
-    col = "roof_material" if vector["roof_material"].notna().any() else "majority_cluster"
+    col = "roof_material" if vector["roof_material"].notna().any() else "roof_majority_cluster"
 
     from roof_material.raster_io import read_stack  # noqa: E402
     from roof_material.outputs import write_cluster_overlay  # noqa: E402

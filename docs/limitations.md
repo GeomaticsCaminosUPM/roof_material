@@ -7,7 +7,7 @@
   [Cluster ↔ material correspondence](pipeline.md#cluster-material-correspondence).
 - `dark_shadow` may represent illumination/shadow conditions rather than a
   physical roofing material.
-- `majority_fraction` measures spatial dominance within a footprint, not a
+- `roof_majority_fraction` measures spatial dominance within a footprint, not a
   calibrated classification probability -- see
   [Zonal statistics](theory.md#zonal-per-building-statistics).
 - Google/Bing basemap tiles are intended for evaluation/research use; the
