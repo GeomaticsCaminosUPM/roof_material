@@ -10,7 +10,8 @@ import rasterio
 #: Standard L2A quantification value (DN -> reflectance) for baseline < 04.00.
 DEFAULT_QUANTIFICATION_VALUE = 10000.0
 
-#: Baseline >= 04.00 introduces an additive offset of -1000 DN.
+#: Baseline >= 04.00 introduces an additive offset of -1000 DN. The downloader
+#: applies it per scene, so the default here stays 0 for already corrected input.
 DEFAULT_BOA_OFFSET = 0.0
 
 

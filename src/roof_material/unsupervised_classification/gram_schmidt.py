@@ -120,7 +120,7 @@ def gram_schmidt_spectral_sharpening(
     is built here from the resampled bands; (3) the high-resolution band is
     radiometrically matched to that synthetic pan band's range with histogram
     matching; (4) the classical Gram-Schmidt transform is applied to
-    [synthetic_pan, *multispectral]; (5) component 0 is replaced by the
+    [synthetic_pan, ``*multispectral``]; (5) component 0 is replaced by the
     matched high-resolution band; (6) the inverse transform reconstructs the
     fused multispectral bands, which now carry the spatial detail of the
     orthophoto and the spectral content of Sentinel-2; (7) the NoData mask is

@@ -120,8 +120,8 @@ def mosaic_tiles(
     west, _, _, north = tile_bounds(tiles_x[0], tiles_y[0], zoom)
     origin_x, origin_y = _lonlat_to_webmercator(west, north)
     # Pixel size from a single tile's own width, not the whole mosaic's --
-    # dividing the multi-tile mosaic span by one TILE_SIZE previously
-    # inflated pixel_size by ~n_cols, corrupting every downstream crop.
+    # dividing the multi-tile mosaic span by one TILE_SIZE would
+    # inflate pixel_size by ~n_cols, corrupting every downstream crop.
     tile_east, _, _, _ = tile_bounds(tiles_x[0] + 1, tiles_y[0], zoom)
     tile_origin_x2, _ = _lonlat_to_webmercator(tile_east, north)
     pixel_size = (tile_origin_x2 - origin_x) / TILE_SIZE

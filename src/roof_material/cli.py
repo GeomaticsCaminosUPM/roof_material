@@ -223,6 +223,11 @@ def run_fuse(config: PipelineConfig) -> None:
         LOGGER.info("fusion quality summary:\n%s", report_df.to_string())
 
 
+def _classification_config(config: PipelineConfig):
+    """Classification settings with the cluster count taken from ``n_classes``."""
+    return config.classification.model_copy(update={"final_cluster_count": config.n_classes})
+
+
 def run_cluster(config: PipelineConfig) -> None:
     """Run building-mask rasterization and unsupervised K-means clustering."""
     output_dir = Path(config.output_directory)
@@ -249,19 +254,23 @@ def run_cluster(config: PipelineConfig) -> None:
     from .raster_io import read_band_names
 
     band_names = read_band_names(output_dir / FUSED_RASTER_NAME)
-    with log_step(LOGGER, "fit K-means (4 clusters)"):
-        result = fit_kmeans(fused, classification_mask, band_names, config.classification)
-        save_clustering_artifacts(result, output_dir)
-        write_geotiff(output_dir / CLUSTER_RASTER_NAME, result.cluster_raster,
-                      grid.transform, grid.crs, nodata=-1)
-
     if config.export_index_rasters:
         from .unsupervised_classification.spectra import spectral_index_rasters
 
         with log_step(LOGGER, "spectral index rasters over the whole AOI"):
-            for name, arr in spectral_index_rasters(fused, band_names).items():
+            for name, arr in spectral_index_rasters(fused, band_names, columns=config.columns).items():
                 write_geotiff(output_dir / f"{name}.tif", np.where(valid, arr, np.nan).astype("float32"),
                               grid.transform, grid.crs, nodata=float("nan"))
+
+    if config.n_classes is None:
+        LOGGER.info("n_classes not set: skipping the unsupervised classification")
+        return
+
+    with log_step(LOGGER, f"fit K-means ({config.n_classes} clusters)"):
+        result = fit_kmeans(fused, classification_mask, band_names, _classification_config(config))
+        save_clustering_artifacts(result, output_dir)
+        write_geotiff(output_dir / CLUSTER_RASTER_NAME, result.cluster_raster,
+                      grid.transform, grid.crs, nodata=-1)
 
     if config.export_full_extent_cluster_raster:
         with log_step(LOGGER, "predict full-extent cluster raster (visualization only)"):
@@ -276,6 +285,8 @@ def run_map_clusters(config: PipelineConfig, interactive: bool = False) -> None:
     With ``interactive`` and no reference/manual mapping, asks the user in the terminal.
     """
     output_dir = Path(config.output_directory)
+    if config.n_classes is None:
+        return
     if interactive and not (config.manual_cluster_mapping_path or config.reference_buildings_path):
         from .assign import MAPPING_FILE, assign_clusters
 
@@ -313,38 +324,39 @@ def run_map_clusters(config: PipelineConfig, interactive: bool = False) -> None:
 def run_assign_buildings(config: PipelineConfig) -> gpd.GeoDataFrame:
     """Compute per-building majority statistics and write final outputs."""
     output_dir = Path(config.output_directory)
-    cluster_raster, _, _, _ = read_stack(output_dir / CLUSTER_RASTER_NAME)
-    cluster_raster = cluster_raster[0].astype(int)
     id_raster, _, _, _ = read_stack(output_dir / BUILDING_ID_RASTER_NAME)
     id_raster = id_raster[0].astype(int)
     fused, _, _, _ = read_stack(output_dir / FUSED_RASTER_NAME)
 
-    import joblib
-
-    centroids = pd.read_csv(output_dir / "cluster_centroids.csv", index_col=0)
-
-    mapping = {}
-    mapping_path = output_dir / "cluster_mapping.yaml"
-    if mapping_path.exists():
-        from .unsupervised_classification.cluster_mapping import load_manual_mapping
-
-        n_clusters = len(pd.read_csv(output_dir / "cluster_centroids.csv", index_col=0))
-        mapping = load_manual_mapping(mapping_path, n_clusters)
-
     buildings = _load_buildings(config)
     building_ids = buildings[config.building_id_field].astype(int).tolist()
 
-    with log_step(LOGGER, "compute per-building statistics"):
-        statistics = compute_building_statistics(
-            id_raster, cluster_raster, fused, centroids, mapping, building_ids, config,
-        )
+    if config.n_classes is None:
+        statistics = pd.DataFrame({"building_id": sorted(set(building_ids))})
+    else:
+        cluster_raster, _, _, _ = read_stack(output_dir / CLUSTER_RASTER_NAME)
+        cluster_raster = cluster_raster[0].astype(int)
+        centroids = pd.read_csv(output_dir / "cluster_centroids.csv", index_col=0)
+
+        mapping = {}
+        mapping_path = output_dir / "cluster_mapping.yaml"
+        if mapping_path.exists():
+            from .unsupervised_classification.cluster_mapping import load_manual_mapping
+
+            mapping = load_manual_mapping(mapping_path, len(centroids))
+
+        with log_step(LOGGER, "compute per-building statistics"):
+            statistics = compute_building_statistics(
+                id_raster, cluster_raster, fused, centroids, mapping, building_ids, config,
+            )
 
     with log_step(LOGGER, "compute the roof material index"):
         from .unsupervised_classification.spectra import compute_roof_spectra
 
         from .raster_io import read_band_names
 
-        spectra = compute_roof_spectra(id_raster, fused, building_ids, read_band_names(output_dir / FUSED_RASTER_NAME))
+        spectra = compute_roof_spectra(id_raster, fused, building_ids, read_band_names(output_dir / FUSED_RASTER_NAME),
+                                       columns=config.columns)
         statistics = statistics.merge(spectra, on="building_id", how="left")
 
     with log_step(LOGGER, "write final vector layer"):
@@ -464,7 +476,7 @@ def _run_metadata(config: PipelineConfig, started_at) -> None:
         orthophoto_band_used=config.fusion.pan_band,
         included_bands=config.sentinel_bands,
         excluded_bands=config.excluded_sentinel_bands,
-        kmeans_params=config.classification.model_dump(),
+        kmeans_params=_classification_config(config).model_dump(),
         cluster_material_mapping=mapping,
         started_at=started_at, finished_at=utcnow(),
     )
@@ -479,10 +491,11 @@ def run_run_all(config: PipelineConfig, interactive: bool = False) -> None:
     run_cluster(config)
     run_map_clusters(config, interactive)
     vector = run_assign_buildings(config)
-    with log_step(LOGGER, "quality report"):
-        _run_quality_report(config)
-    with log_step(LOGGER, "interactive map"):
-        _run_interactive_map(config, vector)
+    if config.n_classes is not None:
+        with log_step(LOGGER, "quality report"):
+            _run_quality_report(config)
+        with log_step(LOGGER, "interactive map"):
+            _run_interactive_map(config, vector)
     with log_step(LOGGER, "processing metadata"):
         _run_metadata(config, started_at)
 

@@ -22,7 +22,7 @@ Quick start
 
     import roof_material as rm
 
-    aoi = (-79.5200, 8.9880, -79.4930, 9.0060)  # EPSG:4326 bbox
+    aoi = (-79.5279, 8.9628, -79.4918, 9.0035)  # EPSG:4326 bbox
     cfg = rm.prepare(aoi, output_dir="out")     # downloads footprints, Sentinel-2, basemap
     rm.assign_clusters(cfg)                     # label the K-means clusters
     gdf = rm.finish(cfg)                        # roof_material per footprint

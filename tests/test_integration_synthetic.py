@@ -32,3 +32,27 @@ def test_run_all_end_to_end(synthetic_config, tmp_path):
     assert len(vector) == 18
     classified = vector[vector["rs_roof"].notna()]
     assert classified["rs_roof"].isin(ROOF_MATERIAL_CLASSES).all()
+
+
+def test_run_all_default_has_no_classification(synthetic_config, tmp_path):
+    cfg = synthetic_config.model_copy(update={
+        "n_classes": None, "output_directory": str(tmp_path / "out_default"), "reference_buildings_path": None})
+    config_path = tmp_path / "config_default.yaml"
+    dump_config(cfg, config_path)
+    assert main(["run-all", "--config", str(config_path)]) == 0
+    import geopandas as gpd
+
+    gdf = gpd.read_file(Path(cfg.output_directory) / "buildings_roof_material.gpkg")
+    cols = [c for c in gdf.columns if c.startswith("rs_")]
+    assert cols == ["rs_clayRatio", "rs_ndbi", "rs_spectralFlatness"]
+
+
+def test_run_all_three_classes(synthetic_config, tmp_path):
+    cfg = synthetic_config.model_copy(update={
+        "n_classes": 3, "output_directory": str(tmp_path / "out_three"), "reference_buildings_path": None})
+    config_path = tmp_path / "config_three.yaml"
+    dump_config(cfg, config_path)
+    assert main(["run-all", "--config", str(config_path)]) == 0
+    gdf = gpd.read_file(Path(cfg.output_directory) / "buildings_roof_material.gpkg")
+    assert gdf["rs_roofMajorityCluster"].dropna().isin([0, 1, 2]).all()
+    assert {"rs_clayRatio", "rs_ndbi", "rs_spectralFlatness"} <= set(gdf.columns)

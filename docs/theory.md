@@ -58,11 +58,11 @@ Sentinel-2 in the fused stack is restored to NoData, values used
 internally to keep the linear algebra well-defined at masked pixels are
 never allowed to leak into the classification.
 
-```{admonition} What actually changed resolution, and what didn't
+```{admonition} What gains resolution, and what does not
 :class: note
 
 The spatial *detail* in the output comes from the orthophoto (via
-\(H'\) substituted for \(G_0\)). Sentinel-2 was never spatially
+\(H'\) substituted for \(G_0\)). Sentinel-2 is not spatially
 interpolated in a way that creates new spatial information -- its
 bands were resampled onto a finer *grid*, but the residual components
 \(G_1, \dots, G_n\) that encode spectral relationships came from the

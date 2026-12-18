@@ -60,7 +60,10 @@ def prepare(aoi=None, buildings=None, output_dir: str | Path = "roof_output", **
             Footprints are auto-downloaded for it when ``buildings`` is None.
         buildings: Footprints file or GeoDataFrame (optional).
         output_dir: Output folder.
-        **config: Any :class:`~roof_material.config.PipelineConfig` field.
+        **config: Any :class:`~roof_material.config.PipelineConfig` field. Notable ones: ``columns``
+            (default only ``rs_clayRatio``, ``rs_ndbi`` and ``rs_spectralFlatness``; ``"all"`` or a list adds
+            albedo, NDVI, brightness and single bands) and ``n_classes`` (default None, no classification;
+            for example 4 runs K-means and the ``rs_roof*`` columns).
 
     Returns:
         The config, to pass to :func:`assign_clusters` and :func:`finish`.
@@ -102,13 +105,15 @@ def run(
     """Full pipeline: footprints (auto) -> imagery (auto) -> clusters -> labels -> buildings.
 
     Args:
-        aoi, buildings, output_dir, **config: See :func:`prepare`.
+        aoi, buildings, output_dir, ``**config``: See :func:`prepare`.
         cluster_labels: ``{0: "asphalt", ...}`` to skip questions.
         interactive: Ask for labels in the terminal when ``cluster_labels`` is None.
             Without labels the result has ``rs_roofClassificationStatus="mapping_required"``.
             In Jupyter prefer ``prepare`` -> ``assign_clusters`` -> ``finish``.
     """
     cfg = prepare(aoi, buildings, output_dir, **config)
+    if cfg.n_classes is None and (cluster_labels is not None or interactive):
+        raise ValueError("cluster_labels and interactive need the classification: pass n_classes (for example 4)")
     if cluster_labels is not None or interactive:
         assign_clusters(cfg, cluster_labels, interactive=interactive)
     return finish(cfg)

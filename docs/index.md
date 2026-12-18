@@ -53,9 +53,8 @@ written YAML file -- has to say so. The package refuses to guess; see
 - **[Interactive map](interactive-map.md)** and
   **[Quality report](quality-report.md)** -- the two main human-facing
   outputs.
-- **[San José example](examples/san-jose.md)** -- a full worked run against
-  93,044 real building footprints, with real output figures and a map
-  screenshot.
+- **[Panama example](examples/san_francisco_panama)** -- the whole
+  pipeline on a small area of Panama City, ending with a 3D map.
 - **[API reference](api/index.md)** -- generated from the source's Google-style
   docstrings.
 

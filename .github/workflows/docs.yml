@@ -29,7 +29,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y pandoc
       - run: uv sync --no-sources --group docs
       # Keep Sphinx's doctree cache (hundreds of MB) out of the published site.
-      - run: uv run --no-sync sphinx-build -b html -d "$RUNNER_TEMP/doctrees" docs site
+      - run: uv run --no-sync sphinx-build -W -b html -d "$RUNNER_TEMP/doctrees" docs site
       - run: touch site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

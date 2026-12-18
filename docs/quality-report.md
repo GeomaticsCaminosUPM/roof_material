@@ -22,18 +22,14 @@ Markdown + figures remain the source of truth either way).
 3. **A diagnostics row**: the per-cluster pixel-count histogram and the
    spectral centroid plot, side by side.
 
-See [San José example](examples/san-jose.md) for the real generated
-figures from a full run.
 
-```{admonition} Colourbar bug, fixed
+```{admonition} Colourbar sizing
 :class: danger
 
-The cluster map's colourbar used to be sized to the full 6-colour
-palette regardless of how many clusters were actually present,
-producing unused categories and non-integer tick labels like
-`4.5`/`5.5` for what are always integer cluster ids. It's now sized to
-the clusters actually present -- verified in `test_quality_plots.py` by
-inspecting the rendered colourbar's tick values directly.
+The cluster map's colourbar is sized to the clusters actually present,
+not to the full 6-colour palette. This avoids unused categories and
+non-integer tick labels like `4.5`/`5.5` for integer cluster ids.
+`test_quality_plots.py` checks the rendered colourbar's tick values.
 ```
 ## API
 

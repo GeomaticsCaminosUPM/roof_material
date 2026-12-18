@@ -65,7 +65,7 @@ every field.
 
 ## Data flow
 
-```mermaid
+```text
 flowchart LR
     B[Buildings<br/>user-supplied] --> M[Building mask]
     S2[Sentinel-2<br/>downloaded or user-supplied] --> PS[Preprocess]

@@ -34,10 +34,18 @@ fusion:
   output_resolution_m: 4.0
   histogram_matching: true
 
+# Number of classes of the opt-in unsupervised classification. null (default) skips K-means,
+# the cluster mapping and the rs_roof* columns.
+n_classes: 4
+
+# Spectral columns per building. null (default) writes rs_clayRatio, rs_ndbi and rs_spectralFlatness.
+# "all" or a list adds rs_swirAlbedo, rs_ndvi, rs_brightness and rs_<band> (for example rs_B11).
+columns: null
+
 classification:
   method: "kmeans"
   diagnostic_cluster_counts: [3, 4, 5]
-  final_cluster_count: 4  # null = auto-select the count with the best silhouette score
+  final_cluster_count: 4  # overridden by n_classes
   maximum_iterations: 15
   n_init: 20
   random_seed: 31415

@@ -1,8 +1,7 @@
 # Interactive map
 
 `outputs/interactive_map.py` builds a self-contained (`file://`, no server)
-Leaflet map via Folium. See the [San José example](examples/san-jose.md) for
-a real screenshot.
+Leaflet map via Folium.
 
 ## What it shows
 
@@ -53,14 +52,13 @@ tens of thousands of buildings this is what actually made the page
 hang/appear blank on open. Canvas rendering draws everything onto one
 bitmap instead and stays responsive.
 ```
-```{admonition} No duplicate data embed
+```{admonition} Export without a duplicate data embed
 :class: danger
 
-The export button used to bake a *second* full copy of the building
-GeoJSON into the page just for its own use. Confirmed via file
-inspection this roughly doubled file size at 93k buildings (164 MB ->
-71 MB once fixed). It now reads the data back out of the
-already-rendered Leaflet layer via `.toGeoJSON()`.
+The export button reads the data back out of the already-rendered
+Leaflet layer via `.toGeoJSON()`. It does not embed a second copy of the
+building GeoJSON, which would roughly double the file size (71 MB at 93k
+buildings).
 ```
 ```{admonition} Coordinate precision rounding, with a collapse-to-empty guard
 :class: danger

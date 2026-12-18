@@ -215,9 +215,36 @@ class PipelineConfig(BaseModel):
     nearest-centroid pass over the fused image); set False to skip."""
 
     export_index_rasters: bool = True
-    """When True, write the ``rs_clayRatio`` raster (per-pixel B11 / B12) over every
-    valid pixel of the fused image: the quantity whose roof median is the
+    """When True, write one raster per index column (for example ``rs_clayRatio.tif``, per-pixel
+    B11 / B12) over every valid pixel of the fused image: the quantity whose roof median is the
     per-building column, as a continuous map of the whole AOI."""
+
+    columns: list[str] | Literal["all"] | None = None
+    """Spectral columns written per building. ``None`` writes only ``rs_clayRatio``, ``rs_ndbi`` and
+    ``rs_spectralFlatness``. ``"all"`` or a list adds ``rs_swirAlbedo``, ``rs_ndvi``, ``rs_brightness``
+    and ``rs_<band>`` (for example ``rs_B11``). A list replaces the defaults, so name them too."""
+
+    n_classes: int | None = None
+    """Opt-in unsupervised classification. ``None`` (default) skips K-means, the cluster mapping and the
+    ``rs_roof*`` columns. An integer (2 or more) runs K-means with that many classes. Labelling the
+    clusters with roof materials needs 4 or fewer classes, since each label is used once."""
+
+    @field_validator("columns")
+    @classmethod
+    def _check_columns(cls, value):
+        """Reject unknown column names early."""
+        from .unsupervised_classification.spectra import resolve_columns
+
+        resolve_columns(value)
+        return value
+
+    @field_validator("n_classes")
+    @classmethod
+    def _check_n_classes(cls, value: int | None) -> int | None:
+        """Ensure at least two classes."""
+        if value is not None and value < 2:
+            raise ValueError("n_classes must be 2 or more, or None to skip the classification")
+        return value
 
     @field_validator("orthophoto_target_resolution_m")
     @classmethod

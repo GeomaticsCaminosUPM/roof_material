@@ -36,4 +36,5 @@ def synthetic_config(synthetic_data: dict[str, Path], tmp_path: Path) -> Pipelin
         processing_crs="EPSG:32616",
         output_crs="EPSG:4326",
         orthophoto_target_resolution_m=2.5,
+        n_classes=4,
     )

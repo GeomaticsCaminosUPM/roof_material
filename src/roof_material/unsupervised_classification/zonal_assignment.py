@@ -22,10 +22,9 @@ STATUS_LOW_DOMINANCE = "low_dominance"
 def _group_pixel_positions_by_building(id_raster: np.ndarray) -> dict[int, np.ndarray]:
     """Precompute each building's flat pixel positions in one pass.
 
-    ``compute_building_statistics`` used to rescan the *entire* raster with
-    ``id_raster == building_id`` once per building -- O(n_buildings x
-    raster_size), which took over 20 minutes on a ~93,000-building AOI.
-    Sorting the (already small) set of in-footprint pixels by building id
+    Rescanning the *entire* raster with ``id_raster == building_id`` once per
+    building would be O(n_buildings x raster_size), over 20 minutes on a
+    ~93,000-building AOI. Sorting the (already small) set of in-footprint pixels by building id
     once and slicing it per group is O(n_footprint_pixels log
     n_footprint_pixels) total, regardless of building count.
 

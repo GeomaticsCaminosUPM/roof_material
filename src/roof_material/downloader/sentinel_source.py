@@ -43,6 +43,36 @@ NATIVE_RESOLUTION_M: dict[str, int] = {
 }
 
 
+#: BOA_ADD_OFFSET of processing baseline 04.00 and later (DN units).
+BOA_ADD_OFFSET = -1000.0
+#: First sensing date processed with baseline 04.00.
+OFFSET_START_DATE = "2022-01-25"
+#: Bands that hold reflectance DN. Others (SCL, AOT, WVP) get no offset.
+_REFLECTANCE_BANDS = frozenset(NATIVE_RESOLUTION_M)
+
+
+def boa_offset_for_item(item) -> float:
+    """Return the BOA offset (DN units) of one Sentinel-2 L2A STAC item.
+
+    Planetary Computer serves raw ESA digital numbers. From processing
+    baseline 04.00, ``reflectance = (DN + (-1000)) / 10000``.
+
+    Args:
+        item: STAC item with ``s2:processing_baseline`` and a datetime.
+
+    Returns:
+        -1000.0 for baseline 04.00 or later (date fallback), else 0.0.
+    """
+    baseline = item.properties.get("s2:processing_baseline")
+    if baseline:
+        try:
+            return BOA_ADD_OFFSET if float(baseline) >= 4.0 else 0.0
+        except ValueError:
+            pass
+    when = item.datetime.date().isoformat() if item.datetime else ""
+    return BOA_ADD_OFFSET if when >= OFFSET_START_DATE else 0.0
+
+
 def _highest_resolution_band(bands: list[str]) -> str:
     """Pick the requested band with the smallest (finest) native pixel size.
 
@@ -185,6 +215,10 @@ def _mosaic_band(
         if band not in signed.assets:
             continue
         array = _read_band_on_grid(signed.assets[band].href, transform, width, height, crs)
+        array = np.where(array > 0, array, np.nan).astype(np.float32)
+        if band in _REFLECTANCE_BANDS:
+            # Apply the baseline offset per scene, before scenes are mixed.
+            array = array + np.float32(boa_offset_for_item(item))
         valid = np.isfinite(array)
         fill_here = valid & ~filled
         mosaic[fill_here] = array[fill_here]

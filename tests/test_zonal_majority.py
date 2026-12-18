@@ -119,22 +119,63 @@ def test_scales_to_many_buildings_without_full_raster_rescans(tmp_path):
     assert actual_total == expected_total
 
 
-def test_clay_ratio_raster_and_roof_median():
+def test_default_columns_and_rasters():
     import numpy as np
 
-    from roof_material.unsupervised_classification.spectra import compute_roof_spectra, spectral_index_rasters
+    from roof_material.unsupervised_classification.spectra import (
+        compute_roof_spectra,
+        spectral_index_rasters,
+    )
 
-    names = ["B08", "B11", "B12"]
-    b11 = np.array([[0.4, 0.4], [0.4, 0.4]])
-    b12 = np.array([[0.2, 0.2], [0.2, 0.01]])  # the last pixel is too dark for a stable ratio
-    fused = np.stack([np.full((2, 2), 0.2), b11, b12])
+    names = ["B02", "B03", "B04", "B08", "B11", "B12"]
+    fused = np.stack([np.full((2, 2), v) for v in (0.1, 0.1, 0.1, 0.2, 0.4, 0.2)])
+    fused[5, 1, 1] = 0.01  # too dark for a stable clay ratio
     r = spectral_index_rasters(fused, names)
-    assert list(r) == ["rs_clayRatio"] and np.allclose(r["rs_clayRatio"][:, :1], 2.0)
-    assert np.isnan(r["rs_clayRatio"][1, 1])
-    assert spectral_index_rasters(fused[:2], ["B08", "B11"]) == {}
-    # a common brightness factor (shade) does not change the ratio
-    assert np.allclose(spectral_index_rasters(fused * 0.5, names)["rs_clayRatio"][0], 2.0)
+    assert list(r) == ["rs_clayRatio", "rs_ndbi", "rs_spectralFlatness"]
+    assert np.allclose(r["rs_clayRatio"][0], 2.0) and np.isnan(r["rs_clayRatio"][1, 1])
+    assert np.allclose(r["rs_ndbi"][0], (0.4 - 0.2) / (0.4 + 0.2))  # (SWIR1 - NIR) / (SWIR1 + NIR)
+    v = np.array([0.1, 0.1, 0.1, 0.2, 0.4, 0.2])
+    assert np.allclose(r["rs_spectralFlatness"][0, 0], v.std() / v.mean())
+    # a common brightness factor (shade) changes none of the three
+    half = spectral_index_rasters(fused * 0.5, names)
+    assert np.allclose(half["rs_ndbi"][0], r["rs_ndbi"][0]) and np.allclose(half["rs_clayRatio"][0], 2.0)
+    assert np.allclose(half["rs_spectralFlatness"][0], r["rs_spectralFlatness"][0])
     ids = np.array([[1, 1], [2, 2]])
     df = compute_roof_spectra(ids, fused, [1, 2, 3], names)
-    assert list(df.columns) == ["building_id", "rs_clayRatio"]
-    assert df["rs_clayRatio"].iloc[0] == 2.0 and df["rs_clayRatio"].iloc[1] == 2.0 and np.isnan(df["rs_clayRatio"].iloc[2])
+    assert list(df.columns) == ["building_id", "rs_clayRatio", "rs_ndbi", "rs_spectralFlatness"]
+    assert df["rs_clayRatio"].iloc[0] == 2.0 and np.isnan(df["rs_clayRatio"].iloc[2])
+
+
+def test_opt_in_columns():
+    import numpy as np
+    import pytest
+
+    from roof_material.unsupervised_classification.spectra import (
+        compute_roof_spectra,
+        resolve_columns,
+    )
+
+    names = ["B02", "B03", "B04", "B08", "B11", "B12"]
+    fused = np.stack([np.full((2, 2), v) for v in (0.1, 0.1, 0.1, 0.2, 0.4, 0.2)])
+    ids = np.array([[1, 1], [1, 1]])
+    df = compute_roof_spectra(ids, fused, [1], names, columns="all")
+    for col in ("rs_swirAlbedo", "rs_ndvi", "rs_brightness", "rs_B11", "rs_clayRatio"):
+        assert col in df.columns
+    assert np.isclose(df["rs_swirAlbedo"].iloc[0], 0.3) and np.isclose(df["rs_ndvi"].iloc[0], 1 / 3)
+    assert np.isclose(df["rs_brightness"].iloc[0], 0.1) and np.isclose(df["rs_B11"].iloc[0], 0.4)
+    only = compute_roof_spectra(ids, fused, [1], names, columns=["rs_ndvi"])
+    assert list(only.columns) == ["building_id", "rs_ndvi"]
+    assert resolve_columns(None) == ["rs_clayRatio", "rs_ndbi", "rs_spectralFlatness"]
+    with pytest.raises(ValueError):
+        resolve_columns(["rs_nope"])
+
+
+def test_n_classes_and_columns_validation(tmp_path):
+    import pytest
+
+    cfg = PipelineConfig(buildings_path="x.gpkg", output_directory=str(tmp_path))
+    assert cfg.n_classes is None and cfg.columns is None
+    with pytest.raises(ValueError):
+        PipelineConfig(buildings_path="x.gpkg", output_directory=str(tmp_path), n_classes=1)
+    with pytest.raises(ValueError):
+        PipelineConfig(buildings_path="x.gpkg", output_directory=str(tmp_path), columns=["bogus"])

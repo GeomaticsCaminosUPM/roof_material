@@ -21,17 +21,17 @@ return a scene that only covers a *corner* of the requested AOI (its own
 footprint might barely overlap the bbox), silently leaving the rest of the
 AOI as NoData with no error raised.
 
-```{admonition} Real bug found and fixed during development
+```{admonition} Multi-tile AOIs
 :class: danger
 
-`_search_candidate_items` now groups results by `s2:mgrs_tile` and keeps
+`_search_candidate_items` groups results by `s2:mgrs_tile` and keeps
 the least-cloudy scene **per tile**, so every tile touching the AOI
 gets a candidate. `_mosaic_band` then reads each band from every
 candidate scene, reprojected onto one fixed grid via
 `rasterio.vrt.WarpedVRT`, filling gaps in cloud-cover order until the
-AOI is fully covered or candidates run out. Before this fix, the San
-José example's Sentinel-2 coverage was **2%** of the AOI; after, **100%**
-(99.999% after cloud/NoData masking). See `test_downloader.py`.
+AOI is fully covered or candidates run out. For the San José example
+this gives **100%** coverage of the AOI (99.999% after cloud/NoData
+masking), where a single-scene search covered only **2%**. See `test_downloader.py`.
 ```
 Only the AOI-sized window of each COG is ever read (via `/vsicurl/` range
 requests). Never a whole scene. The reference grid for stacking bands is
@@ -50,16 +50,13 @@ zoom. Because a city-sized AOI at the highest zoom can require millions of
 tiles, `clamp_zoom_to_tile_budget` steps the zoom down just enough to keep
 the tile count under a budget (default 4000 tiles).
 
-```{admonition} A second real bug, also found and fixed
+```{admonition} Mosaic pixel size
 :class: danger
 
-`mosaic_tiles`'s pixel-size computation used to divide the *whole
-mosaic's* width by a single `TILE_SIZE`, inflating the declared pixel
-size by roughly the number of tile columns. This corrupts the raster's
-georeferencing silently -- no error, just a wrong affine transform --
-so every downstream crop read the wrong window. The symptom looked like
-a "detail crop" appearing where the full processed extent should have
-been. Fixed by computing pixel size from one tile's own width; see the
+`mosaic_tiles` computes the pixel size from one tile's own width. Dividing
+the whole mosaic's width by a single `TILE_SIZE` would inflate the pixel
+size by roughly the number of tile columns and silently corrupt the affine
+transform, so every downstream crop would read the wrong window. See the
 regression test in `test_downloader.py`.
 ```
 ## Sentinel-2 preprocessing
@@ -70,7 +67,9 @@ regression test in `test_downloader.py`.
   positional index: works against SAFE products, loose JP2 files, or a
   pre-built multiband GeoTIFF.
 - `reflectance.py`: applies the scale factor to convert digital numbers to
-  reflectance when available.
+  reflectance when available. The downloader first applies the BOA offset
+  (-1000 DN from processing baseline 04.00, 2022-01-25) per scene, because
+  Planetary Computer serves raw ESA digital numbers.
 - `cloud_mask.py`: applies SCL (or another quality band) to mask clouds,
   shadows, defective pixels and NoData.
 - `resample.py`: reprojects to `processing_crs`, resamples every band to a
@@ -122,9 +121,9 @@ See [Theory & formulas](theory.md#k-means-classification). `clustering.py`
 extracts training pixels restricted to the mask, drops non-finite values,
 standardizes bands (configurable), draws a reproducible sample when the
 pixel volume is large (switching to `MiniBatchKMeans` above
-`maximum_training_pixels`), and fits either a fixed cluster count
-(`final_cluster_count`, default 4) or auto-selects it via silhouette score
-when that's `None`.
+`maximum_training_pixels`), and fits the cluster count `n_classes`.
+The step only runs when `n_classes` is set (default `None`, no classification). With
+`n_classes=None` the classification settings and `final_cluster_count` are ignored.
 
 ## Cluster ↔ material correspondence
 
@@ -144,7 +143,7 @@ mutually exclusive paths, in priority order:
 3. **Neither supplied**: clusters are exported as `cluster_0`..`cluster_N`,
    a `cluster_mapping_template.yaml` is written to fill in by hand, and
    `rs_roofClassificationStatus = mapping_required`. **This is the default** for
-   the San José example (see [San José example](examples/san-jose.md)),
+   the example notebook,
    no material name is ever invented without one of the two mechanisms
    above, or a human filling in the [interactive map](interactive-map.md).
 
@@ -163,16 +162,14 @@ footprint and computes, per building: `rs_roofMajorityCluster`, `rs_roof`,
 `rs_roofNodataFraction`, `rs_roofClusterDistanceMean`, `rs_roofClusterDistanceMargin`,
 `rs_roofShadowDominated`, `rs_roofClassificationStatus`.
 
-```{admonition} A third real bug: an O(n_buildings × raster_size) rescan
+```{admonition} Zonal statistics performance
 :class: danger
 
-The original implementation looped over every building id and rescanned
-the *entire* raster (`id_raster == building_id`) to find its pixels.
-On the San José dataset's 93,044 buildings, this took **over 25
-minutes** for one step. Fixed by grouping all in-footprint pixel
-positions by building id once (`_group_pixel_positions_by_building`,
-a single sort), then slicing per building -- this brought the same
-step down to **2.3 seconds**. See the performance regression test in
+Pixel positions are grouped by building id once
+(`_group_pixel_positions_by_building`, a single sort) and sliced per
+building. Rescanning the *entire* raster (`id_raster == building_id`) per
+building would take over 25 minutes on the San José dataset's 93,044
+buildings. The grouped version takes **2.3 seconds**. See the performance regression test in
 `test_zonal_majority.py`.
 ```
 ## Outputs

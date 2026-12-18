@@ -60,3 +60,14 @@ examples/*/output/
 
 # Temporary executed notebook copies
 examples/_*.ipynb
+.cache/
+*$py.class
+.hypothesis/
+.tox/
+.nox/
+*.egg
+.venv*/
+Thumbs.db
+
+# Private examples with custom datasets. Never pushed.
+examples/private/

@@ -7,6 +7,9 @@ convention is described in the *Naming conventions* page of ``exposure_database`
 Roof classes
 ------------
 
+The classes, the ``rs_roof*`` columns and the cluster rasters exist only when the classification is switched on with
+``n_classes`` (for example ``n_classes=4``). By default they are not written.
+
 .. list-table::
    :header-rows: 1
    :widths: 24 20 56
@@ -59,11 +62,13 @@ Written to ``buildings_roof_material.gpkg`` and ``building_cluster_statistics.cs
      - ``classified``, ``low_dominance`` (majority share below 0.5), ``insufficient_data`` (fewer than 3
        valid pixels) or ``mapping_required`` (no cluster mapping yet)
 
-Spectral index
---------------
+Spectral columns
+----------------
 
-One material index, prefixed ``rs_``. It is kept because it follows the roofing material and not the
-paint, the light, the water content or the vegetation around:
+Three material related columns are written by default. Each is the median over the roof pixels of the
+per-pixel value, so mixed edge pixels are ignored. All three are unchanged by a common brightness factor
+(sun angle, shade, roof slope). Inputs are surface reflectance, ``(DN + offset) / 10000``, with offset -1000
+for processing baseline 04.00 or later. The downloader applies the offset per scene.
 
 .. list-table::
    :header-rows: 1
@@ -72,38 +77,40 @@ paint, the light, the water content or the vegetation around:
    * - Column
      - Meaning and range
    * - ``rs_clayRatio``
-     - median over the roof pixels of the per-pixel ``B11 / B12`` (about 1.61 and 2.19 micrometres,
-       surface reflectance, pixels with B11 or B12 below 0.03 are ignored). About 1 for flat spectra (metal,
-       asphalt). Above about 1.15 where the 2.2 micrometre absorption of fired clay, cement or concrete shows.
-       Usual range 0.8 to 1.6.
+     - ``B11 / B12`` (about 1.61 and 2.19 micrometres, pixels with B11 or B12 below 0.03 are ignored). About 1
+       for flat spectra (metal, asphalt). Above about 1.15 where the 2.2 micrometre absorption of fired clay,
+       cement or concrete shows. Usual range 0.8 to 1.6. Clay-mineral band ratio of Sabins (1999), Ore Geology
+       Reviews 14, 157-183 (Landsat TM band 5 over band 7).
+   * - ``rs_ndbi``
+     - ``(B11 - B08) / (B11 + B08)``, SWIR1 and NIR, range -1 to 1. Normalized Difference Built-up Index of Zha,
+       Gu and Wang (2003), Int. J. Remote Sensing 24(3), 583-594 (Landsat TM band 5 and band 4). Higher for dry
+       mineral surfaces, lower for vegetation and dark bitumen.
+   * - ``rs_spectralFlatness``
+     - standard deviation of the band reflectances divided by their mean, over the 11 bands of the fused
+       raster. 0 for a flat spectrum, larger for a sloped one. It is a coefficient of variation over the bands,
+       not the Wiener entropy.
 
-Why this one and not the others (one line each):
+Opt-in columns. Pass ``columns="all"`` or a list (it replaces the defaults, so name them too):
 
 .. list-table::
    :header-rows: 1
-   :widths: 28 72
+   :widths: 32 68
 
-   * - Index
-     - Verdict
-   * - ``rs_clayRatio`` (B11/B12)
-     - **kept**: a ratio cancels sun angle, shade and roof slope. Both bands are shortwave infrared, where
-       pigments are transparent and the substrate dominates. It is the Sentinel-2 form of the USGS / Sabins
-       clay-mineral ratio. Known weakness: very wet surfaces absorb more at 2.2 than at 1.6 micrometres,
-       which raises the ratio a little, and 10 to 20 m pixels still mix roof and street.
-   * - ``rs_swirAlbedo`` (mean of B11, B12)
-     - **removed**: an absolute reflectance, so shade, sun angle, roof slope, dirt and moisture move it as
-       much as the material does.
-   * - ``rs_ndbi`` ((B11 - B08) / (B11 + B08))
-     - **removed**: B08 is near infrared, high for any vegetation in the pixel, and B11 drops with moisture.
-       It measures green and wet versus dry more than roofing material.
+   * - Column
+     - Meaning
+   * - ``rs_swirAlbedo``
+     - mean of B11 and B12. An absolute reflectance, so shade, dirt and moisture move it as much as the material.
    * - ``rs_ndvi``
-     - **removed**: vegetation, not roofing material.
+     - ``(B08 - B04) / (B08 + B04)``, Rouse et al. (1974). Vegetation, not roofing material.
    * - ``rs_brightness``
-     - **removed**: visible brightness is paint, dirt and shade.
-   * - ``rs_spectralFlatness`` (all 11 bands)
-     - **removed**: includes the visible and near-infrared bands, so paint colour and vegetation enter it.
-   * - ``rs_<band>`` (single band means)
-     - **removed**: absolute reflectance of one band. See ``rs_swirAlbedo``.
+     - mean of B02, B03 and B04 reflectance. Paint, dirt and shade.
+   * - ``rs_<band>``
+     - mean reflectance of one band, for example ``rs_B11``.
+
+The defaults are the ones that do not follow brightness. Known weaknesses. Very wet surfaces absorb more at 2.2
+than at 1.6 micrometres, which raises ``rs_clayRatio`` a little. B08 is high for any vegetation in the pixel, so
+``rs_ndbi`` also reacts to green and to moisture. ``rs_spectralFlatness`` includes the visible bands, so paint
+colour enters it. 10 to 20 m pixels still mix roof and street.
 
 What the pipeline cannot give. With Sentinel-2 the last band is B12 at 2.19 micrometres, so the 2.2 micrometre
 absorption depth (which needs a shoulder beyond it) cannot be computed. ``(B11 - B12) / (B11 + B12)`` and any SWIR-only
@@ -135,8 +142,8 @@ All in the output directory:
      - class code of every pixel inside the footprints, and of every pixel of the whole AOI (see the table above)
    * - ``kmeans_clusters_4_full_extent.tif``
      - cluster id of every pixel of the whole AOI (``export_full_extent_cluster_raster``, on by default)
-   * - ``rs_clayRatio.tif``
-     - the per-pixel ratio as a continuous map over the whole AOI (``export_index_rasters``, on by default)
+   * - ``rs_clayRatio.tif``, ``rs_ndbi.tif``, ``rs_spectralFlatness.tif``
+     - one per-pixel raster per index column, as a continuous map over the whole AOI (``export_index_rasters``, on by default)
    * - ``building_id_raster.tif``, ``building_mask.tif``
      - footprint ids and mask on the same grid
    * - ``buildings_roof_material.gpkg``, ``building_cluster_statistics.csv``

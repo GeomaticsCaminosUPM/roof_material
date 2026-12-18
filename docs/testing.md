@@ -28,10 +28,9 @@ a synthetic RGB orthophoto, and a buildings GeoPackage with a reference
 
 ## Philosophy
 
-Every test that asserts *correctness* against a specific numeric bug found
-during development (the Sentinel-2 mosaic gap, the basemap georeferencing
-inflation, the zonal-assignment rescan) is written as a **regression test**
-first: it reproduces the failure mode with a small synthetic case, then
-asserts the fix. This is intentional. These were real, silent bugs (no
-exception raised, just wrong output), so the tests exist specifically to
-catch a re-introduction, not just to exercise the happy path.
+Tests that assert *correctness* against a silent failure mode (the
+Sentinel-2 mosaic gap, the basemap georeferencing inflation, the
+zonal-assignment rescan) are written as **regression tests**. Each
+reproduces the failure with a small synthetic case and asserts the correct
+output. These failures raise no exception and only produce wrong output,
+so the tests exist to catch them, not just to exercise the happy path.

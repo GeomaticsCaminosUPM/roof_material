@@ -23,10 +23,10 @@ pip install git+https://github.com/GeomaticsCaminosUPM/roof_material
 ```python
 import roof_material as rm
 
-aoi = (-79.5200, 8.9880, -79.4930, 9.0060)           # EPSG:4326 bbox, polygon file or GeoDataFrame
-cfg = rm.prepare(aoi, output_dir="out")               # footprints + Sentinel-2 + basemap downloaded automatically
+aoi = (-79.5279, 8.9628, -79.4918, 9.0035)           # EPSG:4326 bbox, polygon file or GeoDataFrame
+cfg = rm.prepare(aoi, output_dir="out", n_classes=4)  # footprints + Sentinel-2 + basemap downloaded automatically
 rm.assign_clusters(cfg)                               # evidence figure + dropdowns (Jupyter) / prompts (terminal)
-gdf = rm.finish(cfg)                                  # roof_material per footprint, saved in out/buildings_roof_material.gpkg
+gdf = rm.finish(cfg)                                  # rs_roof per footprint, saved in out/buildings_roof_material.gpkg
 ```
 
 - **Footprints** are downloaded with [footprint_downloaders](https://github.com/GeomaticsCaminosUPM/footprint_downloaders)
@@ -38,7 +38,8 @@ gdf = rm.finish(cfg)                                  # roof_material per footpr
   prefilled). Alternatives: `rm.assign_clusters(cfg, labels={0: "asphalt", ...})`,
   a reference layer, or a manual YAML. With none of these the output keeps
   `rs_roofClassificationStatus = "mapping_required"`.
-- `rm.run(aoi, cluster_labels={...})` does everything in one call. CLI: `run-all --interactive`.
+- Without `n_classes` only the three spectral columns are written and there is nothing to label.
+- `rm.run(aoi, n_classes=4, cluster_labels={...})` does everything in one call. CLI: `run-all --interactive`.
 - Legacy names `metallic` / `bright_concrete` are still accepted and normalised.
 
 ## Package layout
@@ -89,7 +90,9 @@ sibling could reuse the same infrastructure.
 
 ## Naming conventions
 
-Classes `dark_shadow`, `metalic`, `light_concrete`, `asphalt` (aliases `metallic`, `metal`, `bright_concrete`). Per-building columns `rs_roof` (class), `rs_roofShare` (share of roof pixels in that class), the cluster diagnostics `rs_roofMajorityCluster`, `rs_roofSecond*`, `rs_roofValid*`, `rs_roofClusterDistance*`, `rs_roofClassificationStatus`, and the material index `rs_clayRatio` (median per-pixel SWIR1/SWIR2 ratio, the paint-, light-, moisture- and vegetation-dependent indices were removed, see the docs naming page).
+By default each building gets three material related columns, all medians over its roof pixels: `rs_clayRatio` (B11 / B12), `rs_ndbi` ((B11 - B08) / (B11 + B08)) and `rs_spectralFlatness` (standard deviation of the bands divided by their mean). Pass `columns="all"` (or a list) for `rs_swirAlbedo`, `rs_ndvi`, `rs_brightness` and `rs_<band>`. These follow paint, shade or vegetation, so they are off by default.
+
+The classification is opt-in: `rm.prepare(aoi, n_classes=4)` runs K-means and adds `rs_roof` (class), `rs_roofShare` (share of roof pixels in that class) and the cluster diagnostics `rs_roofMajorityCluster`, `rs_roofSecond*`, `rs_roofValid*`, `rs_roofClusterDistance*`, `rs_roofClassificationStatus`. Classes `dark_shadow`, `metalic`, `light_concrete`, `asphalt` (aliases `metallic`, `metal`, `bright_concrete`). More on the docs naming page.
 
 ## Install
 
